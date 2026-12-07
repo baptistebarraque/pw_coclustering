@@ -234,6 +234,6 @@ pw_coclustering/
 └── PLAN.md
 ```
 
-## Licence
+## Remarque
 
-Code sous licence MIT (voir `LICENSE`). L'article n'est pas redistribué ici.
+L'article n'est pas redistribué ici ; il est accessible via le DOI ou la prépublication arXiv ci-dessus.

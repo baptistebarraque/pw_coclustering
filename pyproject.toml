@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Parameter-wise Gaussian co-clustering (Gallaugher, Biernacki & McNicholas, 2023): a reimplementation with SEM-Gibbs."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
 dependencies = [
     "numpy>=1.25",
     "scipy>=1.10",
