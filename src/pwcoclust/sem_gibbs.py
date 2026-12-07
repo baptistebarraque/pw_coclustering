@@ -298,14 +298,21 @@ class SEMGibbs:
 
         # Final partitions: SE-steps at theta^ fixed, then majority vote.
         votes_z, votes_mu, votes_sig = np.zeros((n, G)), np.zeros((p, Lmu)), np.zeros((p, Lsig))
+        votes_pair = np.zeros((p, Lmu * Lsig))
         rows, cols = np.arange(n), np.arange(p)
         for _ in range(self.n_final):
             z, wmu, wsig, _, _ = self._se_step(x, x2, z, wmu, wsig, theta_hat, rng, guard=False)
             votes_z[rows, z] += 1
             votes_mu[cols, wmu] += 1
             votes_sig[cols, wsig] += 1
+            votes_pair[cols, wmu * Lsig + wsig] += 1
         if self.n_final > 0:
-            z, wmu, wsig = votes_z.argmax(axis=1), votes_mu.argmax(axis=1), votes_sig.argmax(axis=1)
+            z = votes_z.argmax(axis=1)
+            if mode == "joint":
+                # vote on the couple: two separate votes can create a combination never drawn
+                wmu, wsig = np.divmod(votes_pair.argmax(axis=1), Lsig)
+            else:
+                wmu, wsig = votes_mu.argmax(axis=1), votes_sig.argmax(axis=1)
 
         loglik = complete_loglik(block_stats(x, x2, z, G), wmu, wsig, theta_hat, mode)
         return dict(z=z, wmu=wmu, wsig=wsig, theta=theta_hat, trace=trace, loglik=loglik,

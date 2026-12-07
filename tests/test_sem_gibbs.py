@@ -72,6 +72,20 @@ def test_joint_with_product_law_equals_independent(sim, sampler):
         np.testing.assert_array_equal(a, b)
 
 
+def test_joint_vote_never_creates_an_empty_combination():
+    """Regression: separate votes on wmu and wsig could yield a cell with rho_joint^ = 0
+    (log-likelihood -inf); the joint mode now votes on the couple. Seed 18 triggered the bug."""
+    rho = np.array([[0.25, 0, 0], [0, 0.25, 0], [0, 0.25, 0.25]])
+    mu = [[0.0, 0.15, 0.3], [0.1, 0.0, 0.2], [0.2, 0.3, 0.0]]
+    sig2 = [[1.0, 1.2, 1.4], [1.3, 1.0, 1.2], [1.1, 1.4, 1.0]]
+    for k in (16, 17, 18, 19):
+        sim = simulate(60, 150, mu=mu, sig2=sig2, pi=[0.3, 0.3, 0.4], rho_joint=rho, seed=k)
+        fit = SEMGibbs(3, 3, 3, mode="joint", n_burn=10, n_iter=40, n_final=20, n_init=1,
+                       seed=k).fit(sim.x)
+        assert np.all(fit.theta["rho_joint"][fit.wmu, fit.wsig] > 0)
+        assert np.isfinite(fit.loglik) and np.isfinite(fit.icl)
+
+
 def test_init_partition_and_true_start(sim):
     fit = SEMGibbs(3, 2, 3, seed=0, **FAST).fit(sim.x, init_partition=(sim.z, sim.wmu, sim.wsig))
     assert len(fit.init_logliks) == 1

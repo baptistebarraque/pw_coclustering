@@ -190,6 +190,12 @@ L'article laisse plusieurs points de l'algorithme non spécifiés. Nos choix, to
   $L_\mu L_\Sigma$ combinaisons (Gibbs par blocs). Le second est indispensable pour la loi
   jointe : si $\rho$ a des cases vides, le tirage alterné ne peut pas passer d'une combinaison
   occupée à une autre qui diffère sur les deux coordonnées.
+- **Vote majoritaire final en loi jointe.** L'article vote séparément pour $w^\mu_j$ et
+  $w^\Sigma_j$. Avec la loi jointe, ces deux votes peuvent produire un couple
+  $(\ell_\mu, \ell_\Sigma)$ jamais tiré, de proportion estimée $\hat\rho_{\ell_\mu \ell_\Sigma} = 0$ :
+  la log-vraisemblance complétée et l'ICL valent alors $-\infty$. En mode `joint`, nous votons
+  donc sur le couple, qui a forcément été tiré au moins une fois. Les modes `independent` et
+  `tied` gardent les votes séparés de l'article.
 - **Simulation à tailles exactes.** Les erreurs $\Delta\rho \approx 10^{-15}$ des Tables 1 et 3
   ne sont possibles que si les proportions empiriques égalent exactement les vraies : les auteurs
   fixent donc les tailles des groupes. `simulate(..., exact_sizes=True)` fait de même (défaut) ;
