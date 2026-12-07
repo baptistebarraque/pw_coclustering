@@ -1,0 +1,239 @@
+# Parameter-wise co-clustering : réimplémentation et revue critique
+
+Réimplémentation en Python de
+
+> M. P. B. Gallaugher, C. Biernacki, P. D. McNicholas (2023). *Parameter-wise co-clustering for
+> high-dimensional data*. Computational Statistics 38(3), 1597–1619.
+> [doi:10.1007/s00180-022-01289-2](https://doi.org/10.1007/s00180-022-01289-2) ·
+> prépublication en accès libre : [arXiv:1808.08366](https://arxiv.org/abs/1808.08366)
+
+Travail réalisé pour la lecture critique d'article du cours *Apprentissage non supervisé avancé*
+(M2 Mathématiques et IA, Université Paris-Saclay, 2026–2027). Le dépôt contient une
+implémentation du modèle et de son algorithme d'estimation (SEM-Gibbs), les scripts qui
+reproduisent les expériences de l'article et ceux des extensions que nous proposons.
+
+## Le modèle en bref
+
+Le modèle des blocs latents (LBM) gaussien classique partitionne les lignes en $G$ groupes et les
+colonnes en $L$ groupes, et suppose $x_{ij} \sim \mathcal N(\mu_{g\ell}, \sigma^2_{g\ell})$ dans
+chaque bloc. Le modèle *parameter-wise* découple les colonnes en **deux partitions** : l'une
+($w^\mu$, $L_\mu$ groupes) porte les moyennes, l'autre ($w^\Sigma$, $L_\Sigma$ groupes) les
+variances :
+
+$$
+x_{ij} \mid z_i = g,\ w^\mu_j = \ell_\mu,\ w^\Sigma_j = \ell_\Sigma \ \sim\ \mathcal N\big(\mu_{g\ell_\mu},\ \sigma^2_{g\ell_\Sigma}\big),
+\qquad z_i \sim \mathcal M(\pi),\ w^\mu_j \sim \mathcal M(\rho^\mu),\ w^\Sigma_j \sim \mathcal M(\rho^\Sigma).
+$$
+
+Les colonnes forment ainsi jusqu'à $L_\mu L_\Sigma$ groupes « combinés » pour seulement
+$G - 1 + L_\mu - 1 + L_\Sigma - 1 + G(L_\mu + L_\Sigma)$ paramètres, nombre qui ne dépend pas
+de la dimension $p$. L'estimation se fait par SEM-Gibbs (tirages alternés de $z$, $w^\mu$, $w^\Sigma$
+puis étape M), la sélection de $(G, L_\mu, L_\Sigma)$ par ICL-BIC.
+
+## Contenu
+
+- **`pwcoclust`**, notre implémentation (numpy, entièrement vectorisée) : SEM-Gibbs en trois
+  modes, `independent` (le modèle de l'article), `joint` (extension : loi jointe de
+  $(w^\mu_j, w^\Sigma_j)$) et `tied` ($w^\mu = w^\Sigma$, c'est-à-dire le LBM gaussien classique,
+  qui sert de référence) ; simulation, critères (ARI, taux d'erreur, ICL-BIC, erreurs
+  d'estimation), figures.
+- **`experiments/`** : un script par résultat. Chaque script écrit ses résultats dans `results/`
+  et ses figures dans `figures/` (PDF vectoriel pour les slides, PNG pour ce README).
+- **`tests/`** : formules vectorisées comparées à des boucles naïves, étape M, nombre de
+  paramètres, comportement de bout en bout.
+- **`PLAN.md`** : le plan de travail détaillé (expériences, priorités, points critiques).
+
+## Installation
+
+```bash
+git clone https://github.com/baptistebarraque/pw_coclustering.git
+cd pw_coclustering
+python -m venv .venv
+source .venv/bin/activate        # Windows : .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest                           # ~3 s
+```
+
+## Utilisation
+
+```python
+from pwcoclust import SEMGibbs, simulate, ari
+
+# Données de la Simulation 1 de l'article
+sim = simulate(n=1000, p=100,
+               mu=[[1, -1], [2, -2], [3, -3]],
+               sig2=[[1, 0.5, 0.75], [2, 1.75, 0.25], [1.5, 2.25, 2.5]],
+               pi=[0.3, 0.3, 0.4], rho_mu=[0.4, 0.6], rho_sig=[0.3, 0.3, 0.4], seed=0)
+
+fit = SEMGibbs(G=3, Lmu=2, Lsig=3, mode="independent", n_burn=20, n_iter=100, n_final=20,
+               n_init=5, seed=0).fit(sim.x)
+
+fit.z, fit.wmu, fit.wsig      # partitions finales (vote majoritaire sur les 20 dernières SE-étapes)
+fit.theta                     # pi, rho_mu, rho_sig, mu (G x Lmu), sig2 (G x Lsig)
+fit.trace                     # valeurs de theta et log-vraisemblance complétée à chaque itération
+fit.icl, fit.n_params, fit.time
+ari(sim.z, fit.z)
+```
+
+Le LBM classique s'obtient avec `SEMGibbs(G, L, L, mode="tied")`, la loi jointe avec
+`mode="joint"`.
+
+## Résultats
+
+Réglages de l'article : 20 itérations de chauffe, 100 itérations moyennées, 20 SE-étapes finales,
+étape M de l'article (`m_rule="paper"`). Nous lançons 5 chaînes par jeu (une initialisée par
+k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 50 jeux simulés.
+
+### E1 : Simulation 1 ($n = 1000$, $p = 100$, $G = 3$, $L_\mu = 2$, $L_\Sigma = 3$), Tables 1–2 de l'article
+
+| | Article | Ce dépôt |
+|---|---|---|
+| Δμ | 0.14 (0.70) | 0.042 (0.014) |
+| ΔΣ | 0.24 (0.75) | 0.14 (0.031) |
+| Δπ | 0.012 (0.082) | 1.78e-15 (0) |
+| Δρμ | 1.44e-15 (5.61e-16) | 1.78e-15 (0) |
+| ΔρΣ | 1.33e-15 (4.59e-16) | 1.78e-15 (0) |
+| ARI lignes | 0.99 (0.068) | 1.000 (0.000) |
+| ARI colonnes (μ) | 1.00 (0) | 1.000 (0.000) |
+| ARI colonnes (Σ) | 1.00 (0) | 1.000 (0.000) |
+
+![Traces de SEM-Gibbs, Simulation 1](figures/e1_traces.png)
+
+![Co-clustering estimé, Simulation 1](figures/e1_coclustering.png)
+
+### E2 : Simulation 2 ($n = 200$, $p = 500$, $G = 3$, $L_\mu = 3$, $L_\Sigma = 2$), Tables 3–4 de l'article
+
+| | Article | Ce dépôt |
+|---|---|---|
+| Δμ | 0.15 (0.50) | 0.084 (0.023) |
+| ΔΣ | 0.085 (0.046) | 0.081 (0.025) |
+| Δπ | 1.29e-15 (3.91e-16) | 1.78e-15 (0) |
+| Δρμ | 0.015 (0.088) | 0.0024 (0.0020) |
+| ΔρΣ | 0.0079 (0.0054) | 0.0067 (0.0049) |
+| ARI lignes | 1.00 (0) | 1.000 (0.000) |
+| ARI colonnes (μ) | 0.98 (0.080) | 0.995 (0.006) |
+| ARI colonnes (Σ) | 0.96 (0.018) | 0.957 (0.020) |
+
+![Traces de SEM-Gibbs, Simulation 2](figures/e2_traces.png)
+
+![Co-clustering estimé, Simulation 2](figures/e2_coclustering.png)
+
+### Ce que l'on en retient
+
+- **Les résultats de l'article sont reproduits**, et les partitions sont même retrouvées sur
+  tous les jeux. Dans l'article, les écarts-types de Δμ (0,70 pour une moyenne de 0,14 en
+  Sim. 1) et des ARI (0,068 en lignes en Sim. 1, 0,080 pour $w^\mu$ en Sim. 2) trahissent
+  quelques jeux ratés. Nous n'en avons aucun : la différence vient vraisemblablement de
+  l'initialisation, que l'article ne décrit pas.
+- **L'initialisation compte.** Sur les 200 chaînes parties d'une partition aléatoire, 6 (Sim. 1)
+  et 22 (Sim. 2) finissent dans un maximum local, avec une log-vraisemblance complétée inférieure
+  de 46 à 11 700 à celle de la meilleure chaîne. La chaîne initialisée par k-means n'est battue
+  qu'une fois sur les 100 jeux. À approfondir dans E8.
+- **Δπ et Δρ valent ≈ 10⁻¹⁵**, comme dans l'article : ce sont des erreurs d'arrondi, possibles
+  seulement parce que les tailles des groupes simulés sont fixées (voir plus bas). Ces lignes des
+  tables ne mesurent donc pas la qualité de l'algorithme.
+- **Une chauffe de 20 itérations suffit largement** : partie d'une partition aléatoire, la chaîne
+  se stabilise en 3 à 5 itérations (figures de traces).
+- **Pas de changement d'étiquettes après la chauffe** sur les 100 jeux (`n_switches = 0`) :
+  l'alignement que nous ajoutons avant de moyenner $\hat\theta$ est un garde-fou qui n'a pas servi
+  ici.
+- **Temps de calcul** (absent de l'article) : en séquentiel, une chaîne complète
+  (20 + 100 + 20 itérations) prend 0,07 s en Sim. 1 et 0,35 s en Sim. 2, plus 0,13 à 0,18 s pour
+  l'initialisation k-means (portable, Python 3.11, numpy 2.4). Les temps enregistrés dans
+  `results/` (≈ 1 s par chaîne) ont été mesurés avec 11 processus en parallèle et sont gonflés
+  par la concurrence entre processus.
+
+Tableaux complets et résultats par jeu : `results/e1/`, `results/e2/`.
+
+## Reproduire les résultats
+
+Chaque commande se lance depuis la racine du dépôt. Les scripts reprennent là où ils se sont
+arrêtés (un fichier JSON par jeu de données dans `results/<expérience>/datasets/`) ; `--force`
+recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
+
+| # | Commande | Résultat | Article | État |
+|---|---|---|---|---|
+| E1 | `python experiments/e1_sim1.py` | `results/e1/table_vs_paper.md`, `figures/e1_*` | Tables 1–2, Fig. 1–2 | fait |
+| E1 bis | `python experiments/e1_sim1.py --m-rule ecm` (et `e2_sim2.py`) | `results/e1_ecm/` | — (correction de l'étape M) | script prêt |
+| E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
+| E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
+| E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
+| E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
+| E6 | `python experiments/e6_joint_vs_independent.py` | ICL, ARI, $\hat\rho$ joint | — (extension) | à faire |
+| E7 | `python experiments/e7_vem_vs_sem.py` | ELBO, ARI vs temps | — (extension) | optionnel |
+| E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
+
+## Choix d'implémentation et écarts à l'article
+
+L'article laisse plusieurs points de l'algorithme non spécifiés. Nos choix, tous paramétrables :
+
+- **Initialisation** (non décrite dans l'article). `n_init` chaînes : la première part d'un
+  k-means sur les lignes, puis, $z$ fixé, d'un k-means des colonnes sur leurs profils de
+  moyennes intra-groupe (→ $w^\mu$) et de log-variances intra-groupe (→ $w^\Sigma$) ; les
+  suivantes partent de partitions aléatoires. On garde la chaîne de plus grande
+  log-vraisemblance complétée finale.
+- **Changement d'étiquettes.** $\hat\theta$ est la moyenne des itérations après chauffe ;
+  l'article moyenne sans aligner les étiquettes. Nous ré-étiquetons chaque état sur celui de fin
+  de chauffe (algorithme hongrois sur les tables de contingence des partitions) avant de
+  moyenner ; le nombre de corrections est enregistré (`fit.n_switches`).
+- **Groupes vides.** Un tirage qui vide un groupe est retiré (au plus `max_resample` fois), puis
+  on garde les étiquettes précédentes ; compteur `fit.n_empty`.
+- **Dégénérescence.** Les variances sont bornées inférieurement par $10^{-6}\,\mathrm{Var}(x)$.
+- **Étape M.** Dans un super-bloc $(g, \ell_\mu)$, les colonnes n'ont pas toutes la même variance
+  ($\sigma^2_{g, w^\Sigma_j}$) : le maximiseur en $\mu_{g\ell_\mu}$ est une moyenne pondérée par
+  $1/\sigma^2$, pas la moyenne simple de l'article. `m_rule="ecm"` (défaut) alterne
+  $\mu \mid \sigma^2$ et $\sigma^2 \mid \mu$ (ECM, la vraisemblance complétée ne peut que croître) ;
+  `m_rule="paper"` reproduit l'article et sert pour E1 et E2. Les deux règles coïncident pour le
+  LBM classique.
+- **Échantillonneur des colonnes.** `col_sampler="alternate"` tire $w^\mu \mid w^\Sigma$ puis
+  $w^\Sigma \mid w^\mu$ (article) ; `"pair"` tire le couple $(w^\mu_j, w^\Sigma_j)$ parmi les
+  $L_\mu L_\Sigma$ combinaisons (Gibbs par blocs). Le second est indispensable pour la loi
+  jointe : si $\rho$ a des cases vides, le tirage alterné ne peut pas passer d'une combinaison
+  occupée à une autre qui diffère sur les deux coordonnées.
+- **Simulation à tailles exactes.** Les erreurs $\Delta\rho \approx 10^{-15}$ des Tables 1 et 3
+  ne sont possibles que si les proportions empiriques égalent exactement les vraies : les auteurs
+  fixent donc les tailles des groupes. `simulate(..., exact_sizes=True)` fait de même (défaut) ;
+  `exact_sizes=False` tire des tailles multinomiales.
+- **Erreurs $\Delta$.** $\Delta\mu = \sum_{g,\ell} |\hat\mu_{g\ell} - \mu_{g\ell}|$ (idem pour les
+  autres paramètres), calculées après alignement des groupes estimés sur les vrais.
+
+## Implémentations existantes
+
+À notre connaissance (décembre 2026), les auteurs n'ont pas publié de code pour le modèle
+parameter-wise. Les logiciels de co-clustering à base de modèle traitent le LBM classique :
+
+| Logiciel | Langage | Données continues | Algorithmes | Parameter-wise |
+|---|---|---|---|---|
+| [blockcluster](https://CRAN.R-project.org/package=blockcluster) (Singh Bhatia, Iovleff & Govaert, 2017) | R / C++ | oui (gaussien) | VEM, CEM, SEM-Gibbs | non |
+| [blockmodels](https://CRAN.R-project.org/package=blockmodels) (Leger, Barbillon & Chiquet) | R | oui (gaussien) | VEM | non |
+| mixedClust (Selosse, Jacques & Biernacki, 2021) | R | oui (données mixtes) | SEM-Gibbs | non |
+| `pwcoclust` (ce dépôt) | Python | oui (gaussien) | SEM-Gibbs | **oui** (+ LBM classique, + loi jointe) |
+
+Le mode `tied` de `pwcoclust` donne le LBM gaussien classique, ce qui permet de comparer les deux
+modèles avec le même code, la même initialisation et le même critère.
+
+## Organisation du dépôt
+
+```
+pw_coclustering/
+├── src/pwcoclust/
+│   ├── model.py        # statistiques exhaustives, log-vraisemblance complétée, ré-étiquetage
+│   ├── sem_gibbs.py    # SE-étape (lois conditionnelles), étape M, classe SEMGibbs
+│   ├── simulate.py     # simulation (lois indépendantes ou jointe, tailles exactes ou non)
+│   ├── init.py         # initialisations k-means et aléatoire
+│   ├── criteria.py     # ARI, taux d'erreur, nombre de paramètres, ICL-BIC, erreurs Δ
+│   ├── plotting.py     # traces (Fig. 1) et heatmaps réordonnées (Fig. 2)
+│   ├── utils.py        # tirage catégoriel vectorisé, appariement hongrois, one-hot
+│   ├── selection.py    # (à venir) recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
+│   └── vem.py          # (optionnel) VEM
+├── experiments/        # e1_sim1.py ... e8_init_sensitivity.py, common.py (paramètres de l'article)
+├── tests/              # pytest
+├── results/            # sorties des expériences (CSV, JSON, tableaux)
+├── figures/            # figures (PDF + PNG)
+├── data/               # jeux réels, non versionnés (voir data/README.md)
+└── PLAN.md
+```
+
+## Licence
+
+Code sous licence MIT (voir `LICENSE`). L'article n'est pas redistribué ici.
