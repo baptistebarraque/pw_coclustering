@@ -185,6 +185,29 @@ rapprochent.
 
 ![ECM et étape M de l'article quand les moyennes se rapprochent](figures/e1bis_difficulte.png)
 
+**Et si les variances ne séparent pas les lignes ?** Même expérience avec les mêmes variances
+$(0{,}1;\ 1;\ 4)$ pour les trois groupes de lignes : les lignes ne se distinguent plus que par
+leurs moyennes, et l'estimation de $\mu$ pèse directement sur $z$. L'écart devient net dans la
+zone de transition :
+
+| n | c | ARI lignes article | ARI lignes ECM | jeux où ECM est meilleur / pire |
+|---|---|---|---|---|
+| 200 | 0,2 | 0,728 | **0,871** | 14 / 5 |
+| 1000 | 0,1 | 0,397 | **0,435** | 17 / 3 |
+| 1000 | 0,05 | 0,051 | **0,135** | 19 / 1 |
+
+- Pour $n = 200$, $c = 0{,}2$, l'étape M de l'article fait échouer 8 jeux sur 20 (ARI lignes
+  entre 0,46 et 0,74), alors qu'ECM reste entre 0,82 et 0,94 sur tous les jeux. Une moyenne
+  simple, dominée par les colonnes de grande variance, estime mal $\mu$ ; le tirage de $z$, qui
+  dépend de $\hat\mu$, s'en trouve dégradé, et la chaîne s'enlise dans une mauvaise partition.
+- Loin de la transition, rien ne change : quand le signal est fort, les deux règles retrouvent
+  tout ; quand il est trop faible, aucune ne retrouve rien.
+- **Conclusion** : l'étape M de l'article est sous-optimale pour estimer $\mu$ dans tous les cas,
+  et elle peut aussi coûter des partitions quand les lignes ne sont séparées que par les moyennes
+  et que le signal est proche du seuil de détection.
+
+![ECM et étape M de l'article, variances identiques entre groupes de lignes](figures/e1bis_difficulte_egales.png)
+
 - Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
 
 ## Reproduire les résultats

@@ -16,6 +16,10 @@ maximiser in mu is a 1/sig2-weighted mean, not the plain mean of the paper
    closer the means), for n = 1000 and n = 200, 20 datasets per level. For a
    given dataset k the seed is the same at every level: the partitions and the
    noise are identical, only the means shrink.
+   Two designs: "separees" (sig2 of scenario 3: the variances also differ between
+   row clusters, so they carry information on the rows) and "egales" (the same
+   variances 0.1 / 1 / 4 for every row cluster: the rows are separated by their
+   means only, so the estimation of mu matters directly for z).
 
     python experiments/e1bis_compare.py              # computes what is missing
     python experiments/e1bis_compare.py --force      # recompute scenarios 3 and 4
@@ -23,7 +27,8 @@ maximiser in mu is a 1/sig2-weighted mean, not the plain mean of the paper
 Output: results/e1bis/table.md, results/e1bis/per_dataset.csv, results/e1bis/difficulte.csv,
         results/e1bis/datasets/*.json,
         figures/e1bis_gain.{pdf,png} (what ECM gains on mu),
-        figures/e1bis_difficulte.{pdf,png} (both rules when the means get closer)
+        figures/e1bis_difficulte.{pdf,png} (both rules when the means get closer),
+        figures/e1bis_difficulte_egales.{pdf,png} (same, variances equal across row clusters)
 """
 
 import argparse
@@ -48,7 +53,12 @@ CONTRAST = {**SIMULATIONS["sim1"],
             "sig2": [[0.1, 1, 4], [0.2, 2, 5], [0.1, 3, 6]]}
 EXP_ID = 1   # seeds 1000 * 1 + k, as E1 (the data differ since sig2 differs)
 
-# Scenario 4: scenario 3 with the means multiplied by c (difficulty sweep)
+# Scenario 4: scenario 3 with the means multiplied by c (difficulty sweep), two designs
+# for the variances. Key = design, value = (sig2, prefix of the JSON files).
+DESIGNS = {
+    "separees": (CONTRAST["sig2"], "difficulte"),
+    "egales": ([[0.1, 1, 4], [0.1, 1, 4], [0.1, 1, 4]], "difficulte_egales"),
+}
 SHRINK = [1, 0.5, 0.2, 0.1, 0.05, 0.02]
 SWEEP_N = [1000, 200]
 
@@ -91,18 +101,23 @@ def run_contrast(n_datasets, n_jobs, force):
     return run_jobs("scenario 3", jobs, n_jobs, force)
 
 
-def run_difficulty(n_datasets, n_jobs, force):
+def run_difficulty(design, n_datasets, n_jobs, force):
+    sig2, prefix = DESIGNS[design]
     ds_dir = OUT / "datasets"
     ds_dir.mkdir(parents=True, exist_ok=True)
     jobs = []
     for n in SWEEP_N:
         for c in SHRINK:
-            cfg = {**CONTRAST, "n": n, "mu": (c * np.array(CONTRAST["mu"])).tolist()}
+            cfg = {**CONTRAST, "sig2": sig2, "n": n,
+                   "mu": (c * np.array(CONTRAST["mu"])).tolist()}
             for rule in RULES:
                 for k in range(n_datasets):
-                    path = ds_dir / f"difficulte_n{n}_c{c}_{rule}_{k:02d}.json"
+                    path = ds_dir / f"{prefix}_n{n}_c{c}_{rule}_{k:02d}.json"
                     jobs.append((cfg, k, rule, path, {"n": n, "c": c}))
-    return run_jobs("scenario 4 (difficulty)", jobs, n_jobs, force)
+    df = run_jobs(f"scenario 4 ({design})", jobs, n_jobs, force)
+    # Delta mu relative to the size of the means, so that the levels of c can be compared
+    df["rel_d_mu"] = df["d_mu"] / (df["c"] * np.abs(CONTRAST["mu"]).sum())
+    return df.assign(design=design)
 
 
 # --------------------------------------------------------------------------
@@ -184,7 +199,7 @@ def figure_gain(scenarios):
     plt.close(fig)
 
 
-def figure_difficulty(diff):
+def figure_difficulty(diff, design):
     """ARI (w_mu, rows) and relative error on mu when the means get closer, both rules."""
     use_style()
     rows = [("ari_cmu", "ARI colonnes (μ)"), ("ari_r", "ARI lignes"),
@@ -211,32 +226,44 @@ def figure_difficulty(diff):
         axes[-1, col].set_xlabel("facteur c appliqué aux moyennes")
     axes[0, 0].invert_xaxis()   # shared x: easy (c = 1) on the left, hard on the right
     axes[0, 0].legend(loc="lower left")
-    fig.suptitle("Variances contrastées, moyennes multipliées par c (20 jeux par point, "
-                 "± erreur-type) ; ARI colonnes (Σ) = 1 partout", fontsize=13, color=INK_2)
+    variances = ("variances différentes d'un groupe de lignes à l'autre" if design == "separees"
+                 else "mêmes variances (0,1 ; 1 ; 4) pour tous les groupes de lignes")
+    fig.suptitle(f"Moyennes multipliées par c, {variances}\n(20 jeux par point, ± erreur-type ; "
+                 "ARI colonnes (Σ) = "
+                 f"{diff['ari_csig'].min():.2f}".replace(".", ",") + " au minimum)",
+                 fontsize=13, color=INK_2)
     fig.tight_layout()
-    savefig(fig, FIGURES / "e1bis_difficulte")
+    savefig(fig, FIGURES / ("e1bis_difficulte" if design == "separees"
+                            else "e1bis_difficulte_egales"))
     plt.close(fig)
 
 
-def difficulty_table(diff):
-    """Mean per (n, c, rule), and per-dataset comparison of the ARI on w_mu."""
-    lines = ["", "Scénario 4 : variances contrastées, moyennes multipliées par c "
+def difficulty_table(diff, design):
+    """Mean per (n, c, rule), and per-dataset comparison of the ARIs (ECM better / equal / worse)."""
+    variances = ("sig2 = [[0.1, 1, 4], [0.2, 2, 5], [0.1, 3, 6]], variances différentes "
+                 "d'un groupe de lignes à l'autre" if design == "separees" else
+                 "sig2 = [[0.1, 1, 4]] × 3, mêmes variances pour tous les groupes de lignes")
+    lines = ["", f"Scénario 4 ({design}) : {variances} ; moyennes multipliées par c "
              "(20 jeux par ligne, mêmes jeux pour les deux règles) :", "",
              "| n | c | ARI lignes (article / ECM) | ARI μ (article / ECM) "
-             "| erreur relative μ (article / ECM) | ARI μ : ECM meilleur / égal / pire |",
-             "|---|---|---|---|---|---|"]
+             "| erreur relative μ (article / ECM) | ARI lignes : ECM meilleur / égal / pire "
+             "| ARI μ : ECM meilleur / égal / pire |",
+             "|---|---|---|---|---|---|---|"]
     for n in SWEEP_N:
         for c in SHRINK:
             d = diff[(diff.n == n) & (diff.c == c)]
             m = d.groupby("m_rule")[["ari_r", "ari_cmu", "rel_d_mu"]].mean()
-            wide = d.pivot(index="dataset", columns="m_rule", values="ari_cmu")
-            delta = wide["ecm"] - wide["paper"]
-            better, worse = int((delta > 1e-9).sum()), int((delta < -1e-9).sum())
+            counts = []
+            for metric in ("ari_r", "ari_cmu"):
+                wide = d.pivot(index="dataset", columns="m_rule", values=metric)
+                delta = wide["ecm"] - wide["paper"]
+                better, worse = int((delta > 1e-9).sum()), int((delta < -1e-9).sum())
+                counts.append(f"{better} / {len(delta) - better - worse} / {worse}")
             lines.append(
                 f"| {n} | {c} | {m.loc['paper', 'ari_r']:.3f} / {m.loc['ecm', 'ari_r']:.3f} "
                 f"| {m.loc['paper', 'ari_cmu']:.3f} / {m.loc['ecm', 'ari_cmu']:.3f} "
                 f"| {fmt(m.loc['paper', 'rel_d_mu'])} / {fmt(m.loc['ecm', 'rel_d_mu'])} "
-                f"| {better} / {len(delta) - better - worse} / {worse} |")
+                f"| {counts[0]} | {counts[1]} |")
     return lines
 
 
@@ -255,9 +282,8 @@ def main():
         "Sim. 2": pd.concat([read_recovery("e2", "paper"), read_recovery("e2_ecm", "ecm")]),
         "Sim. 1, variances contrastées": run_contrast(args.n_datasets, args.n_jobs, args.force),
     }
-    diff = run_difficulty(args.n_datasets, args.n_jobs, args.force)
-    # Delta mu relative to the size of the means, so that the levels of c can be compared
-    diff["rel_d_mu"] = diff["d_mu"] / (diff["c"] * np.abs(CONTRAST["mu"]).sum())
+    sweeps = {design: run_difficulty(design, args.n_datasets, args.n_jobs, args.force)
+              for design in DESIGNS}
 
     # Table 1: mean (sd) of each metric, per scenario and rule
     lines = ["| Scénario | Étape M | jeux | " + " | ".join(COLUMNS.values()) + " |",
@@ -284,19 +310,22 @@ def main():
                      f"| {wins} / {len(wide)} |")
         per_dataset.append(df.assign(scenario=name))
 
-    # Table 3: difficulty sweep
-    lines += difficulty_table(diff)
+    # Tables 3 and 4: difficulty sweeps
+    for design, diff in sweeps.items():
+        lines += difficulty_table(diff, design)
 
     table = "\n".join(lines)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "table.md").write_text(table + "\n", encoding="utf-8")
     cols = ["scenario", "m_rule", "dataset"] + list(COLUMNS)
     pd.concat(per_dataset)[cols].to_csv(OUT / "per_dataset.csv", index=False)
-    diff.drop(columns=["theta_hat"]).to_csv(OUT / "difficulte.csv", index=False)
+    pd.concat(sweeps.values()).drop(columns=["theta_hat"]).to_csv(OUT / "difficulte.csv",
+                                                                   index=False)
     print(table)
 
     figure_gain(scenarios)
-    figure_difficulty(diff)
+    for design, diff in sweeps.items():
+        figure_difficulty(diff, design)
     print(f"figures written to {FIGURES}")
 
 
