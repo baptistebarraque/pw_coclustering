@@ -18,11 +18,17 @@ Column partitions are compared through the *combined* partition (the couple
 truth has 4 combined clusters. SEM-Gibbs settings of E6 (20 + 100 + 20
 iterations, 5 chains, ECM M-step).
 
-    python experiments/e6c_selection.py                 # 20 datasets
-    python experiments/e6c_selection.py --n-datasets 1  # quick pilot
+``--scenario b_indep`` runs the same selection on the datasets of E6 scenario
+(b) (Simulation 1, where independence holds: true sizes (3, 2, 3), 6 occupied
+combinations, i.e. an LBM with L = 6); there the paper's model should win.
 
-Outputs: results/e6c/{table.md, all_fits.csv, selected.csv, datasets/*.json},
-         figures/e6c_selection.{pdf,png}
+    python experiments/e6c_selection.py                       # scenario (a) hard, 20 datasets
+    python experiments/e6c_selection.py --scenario b_indep    # scenario (b)
+    python experiments/e6c_selection.py --n-datasets 1        # quick pilot
+
+Outputs: results/e6c/ (scenario (a) hard) or results/e6c_b_indep/:
+         {table.md, all_fits.csv, selected.csv, datasets/*.json},
+         figures/e6c_selection.{pdf,png} or figures/e6c_selection_b_indep.{pdf,png}
 """
 
 import argparse
@@ -40,14 +46,34 @@ from pwcoclust import ari, simulate
 from pwcoclust.plotting import INK_2, ROW_COLORS, savefig, use_style
 from pwcoclust.selection import exhaustive
 
-OUT = RESULTS / "e6c"
-SCENARIO = "a_creux"
-G_VALUES, L_VALUES, TIED_L_VALUES = [2, 3, 4], [2, 3, 4], [2, 3, 4, 5, 6]
-FAMILIES = {   # name: (mode, Lmu grid, Lsig grid, label, true sizes)
-    "independent": ("independent", L_VALUES, L_VALUES, "indépendant (article)", (3, 3, 3)),
-    "joint": ("joint", L_VALUES, L_VALUES, "joint", (3, 3, 3)),
-    "tied": ("tied", TIED_L_VALUES, TIED_L_VALUES, "LBM classique", (3, 4, 4)),
+G_VALUES, L_VALUES = [2, 3, 4], [2, 3, 4]
+TIED_L_VALUES = {"a_creux": [2, 3, 4, 5, 6], "b_indep": [2, 3, 4, 5, 6, 7, 8]}   # truth inside
+SETTINGS = {   # scenario: (output name, label, true (G, Lmu, Lsig), true LBM L, description)
+    "a_creux": ("e6c", "scénario (a) difficile", (3, 3, 3), 4,
+                "G = 3, Lμ = LΣ = 3 avec 4 combinaisons occupées, soit un LBM à L = 4 "
+                "groupes de colonnes"),
+    "b_indep": ("e6c_b_indep", "scénario (b), indépendance vraie (Sim. 1)", (3, 2, 3), 6,
+                "G = 3, Lμ = 2, LΣ = 3, loi produit (les 6 combinaisons occupées), soit un "
+                "LBM à L = 6 groupes de colonnes"),
 }
+FAMILY_MODES = {"independent": ("independent", "indépendant (article)"),
+                "joint": ("joint", "joint"), "tied": ("tied", "LBM classique")}
+SCENARIO = OUT = FAMILIES = None   # set by configure()
+
+
+def configure(scenario):
+    """Set the module-level scenario, output folder and grids (also in joblib workers)."""
+    global SCENARIO, OUT, FAMILIES
+    name, _, true, true_L, _ = SETTINGS[scenario]
+    SCENARIO, OUT = scenario, RESULTS / name
+    FAMILIES = {   # name: (mode, Lmu grid, Lsig grid, label, true sizes)
+        f: (mode, TIED_L_VALUES[scenario] if f == "tied" else L_VALUES,
+            TIED_L_VALUES[scenario] if f == "tied" else L_VALUES, label,
+            (true[0], true_L, true_L) if f == "tied" else true)
+        for f, (mode, label) in FAMILY_MODES.items()}
+
+
+configure("a_creux")
 
 
 def pair_labels(wmu, wsig, Lsig):
@@ -57,10 +83,11 @@ def pair_labels(wmu, wsig, Lsig):
 # --------------------------------------------------------------------------
 # One dataset, one family: the whole grid
 # --------------------------------------------------------------------------
-def fit_family(k, family, path):
-    data_seed, _ = seeds(EXP_ID, k)          # same data as E6 (a) hard
+def fit_family(scenario, k, family, path):
+    configure(scenario)
+    data_seed, _ = seeds(EXP_ID, k)          # same data as E6, same scenario
     sim = simulate(seed=data_seed, **SCENARIOS[SCENARIO])
-    true_pair = pair_labels(sim.wmu, sim.wsig, 3)
+    true_pair = pair_labels(sim.wmu, sim.wsig, SETTINGS[SCENARIO][2][2])
     # 4th stream of dataset k (E6 uses the first three), one child per family
     fam_seeds = np.random.SeedSequence(1000 * EXP_ID + k).spawn(4)[3].spawn(len(FAMILIES))
     i = list(FAMILIES).index(family)
@@ -84,9 +111,9 @@ def run(n_datasets, n_jobs, force):
     ds_dir.mkdir(parents=True, exist_ok=True)
     jobs = [(k, f, ds_dir / f"{f}_{k:02d}.json") for k in range(n_datasets) for f in FAMILIES]
     todo = [job for job in jobs if force or not job[2].exists()]
-    print(f"[e6c] {len(jobs) - len(todo)} (dataset, family) grids done, {len(todo)} to run "
-          f"(n_jobs={n_jobs})")
-    Parallel(n_jobs=n_jobs, verbose=5)(delayed(fit_family)(*job) for job in todo)
+    print(f"[{OUT.name}] {len(jobs) - len(todo)} (dataset, family) grids done, {len(todo)} to "
+          f"run (n_jobs={n_jobs})")
+    Parallel(n_jobs=n_jobs, verbose=5)(delayed(fit_family)(SCENARIO, *job) for job in todo)
     return pd.DataFrame([row for job in jobs
                          for row in json.loads(job[2].read_text(encoding="utf-8"))])
 
@@ -127,8 +154,8 @@ def make_tables(df):
     ref_icl = sel[sel.family == "joint"].set_index("dataset")["icl"]
     winner = sel.loc[sel.groupby("dataset")["icl"].idxmax(), "family"]
 
-    lines = [f"### Tailles choisies par l'ICL dans chaque famille ({n_ds} jeux, scénario (a) "
-             f"difficile)", "",
+    lines = [f"### Tailles choisies par l'ICL dans chaque famille ({n_ds} jeux, "
+             f"{SETTINGS[SCENARIO][1]})", "",
              "| Famille | grille | tailles choisies (nb de jeux) | vraies tailles choisies |",
              "|---|---|---|---|"]
     for f, (_, Lmu_values, Lsig_values, label, true) in FAMILIES.items():
@@ -140,8 +167,7 @@ def make_tables(df):
                      if f == "tied" else "(G, Lμ, LΣ) ∈ {2, 3, 4}³")
         lines.append(f"| {label} | {size_grid} | {chosen} | {n_true} / {n_ds} "
                      f"{sizes(pd.Series(dict(G=true[0], Lmu=true[1], Lsig=true[2])), f)} |")
-    lines += ["", "Tailles notées (G, Lμ, LΣ) ; vraie structure : G = 3, Lμ = LΣ = 3 avec 4 "
-                  "combinaisons occupées, soit un LBM à L = 4 groupes de colonnes.", "",
+    lines += ["", f"Tailles notées (G, Lμ, LΣ) ; vraie structure : {SETTINGS[SCENARIO][4]}.", "",
               "### Modèle choisi dans chaque famille", ""]
     lines += metric_table(sel, ref_icl)
     wins = Counter(winner)
@@ -152,12 +178,13 @@ def make_tables(df):
     true_rows = pd.concat([df[(df.family == f) & (df.G == t[0]) & (df.Lmu == t[1])
                               & (df.Lsig == t[2])] for f, (*_, t) in FAMILIES.items()])
     lines += ["### Pour référence : chaque famille aux vraies tailles", "",
-              "Indépendant et joint en (3, 3, 3), LBM en (G = 3, L = 4). L'écart d'ICL est "
+              f"Indépendant et joint en {FAMILIES['joint'][4]}, LBM en "
+              f"(G = {FAMILIES['tied'][4][0]}, L = {FAMILIES['tied'][4][1]}). L'écart d'ICL est "
               "toujours mesuré par rapport au modèle joint *choisi* sur le même jeu.", ""]
     lines += metric_table(true_rows, ref_icl)
     lines += ["", "Moyenne (écart-type) sur les jeux. « ARI colonnes combinées » : ARI entre la "
                   "partition des colonnes par couple (wμ_j, wΣ_j) (ou w_j pour le LBM) et la "
-                  "vraie partition en 4 combinaisons ; c'est la seule partition des colonnes que "
+                  "vraie partition en combinaisons ; c'est la seule partition des colonnes que "
                   "les trois familles estiment toutes. « combinaisons occupées » : nombre de "
                   "couples (wμ, wΣ) distincts dans la partition finale (L pour le LBM)."]
     return "\n".join(lines), sel
@@ -187,20 +214,24 @@ def figure(sel):
         ax.set_xticks(range(len(FAMILIES)), [lab for _, _, _, lab, _ in FAMILIES.values()])
         ax.set_title(title)
     axes[0].axhline(0, color=INK_2, lw=0.8, ls=":")
-    fig.suptitle(f"Scénario (a) difficile, tailles choisies par l'ICL dans chaque famille "
-                 f"({sel.dataset.nunique()} jeux, un point par jeu)", color=INK_2, fontsize=14)
+    label = SETTINGS[SCENARIO][1]
+    fig.suptitle(f"{label[0].upper() + label[1:]}, tailles choisies par l'ICL dans chaque "
+                 f"famille ({sel.dataset.nunique()} jeux, un point par jeu)", color=INK_2,
+                 fontsize=14)
     fig.tight_layout()
-    savefig(fig, FIGURES / "e6c_selection")
+    savefig(fig, FIGURES / OUT.name.replace("e6c", "e6c_selection"))
     plt.close(fig)
 
 
 # --------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--scenario", choices=list(SETTINGS), default="a_creux")
     ap.add_argument("--n-datasets", type=int, default=20)
     ap.add_argument("--n-jobs", type=int, default=default_n_jobs())
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
+    configure(args.scenario)
 
     df = run(args.n_datasets, args.n_jobs, args.force)
     table, sel = make_tables(df)

@@ -329,9 +329,32 @@ colonnes avec moins de paramètres et une structure interprétable.
 
 ![Sélection par ICL dans chaque famille](figures/e6c_selection.png)
 
-Tableau complet, y compris chaque famille aux vraies tailles : `results/e6c/table.md` ; tous les
-ajustements de la grille : `results/e6c/all_fits.csv`. Calcul : 69 modèles × 5 chaînes par jeu,
-4 min 20 s pour les 20 jeux avec 11 processus.
+**Contrôle : quand l'indépendance est vraie.** Même sélection sur les 20 jeux du scénario (b)
+(Sim. 1). Les vraies tailles y sont (3, 2, 3) et les 6 combinaisons sont occupées, ce qui
+correspond à un LBM à $L = 6$. La grille du LBM va ici jusqu'à $L = 8$.
+
+| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI lignes, μ, Σ, combinées | meilleur ICL |
+|---|---|---|---|---|
+| indépendant (article) | **(3, 2, 3) sur 20 jeux** | **+2,9** | 1 | **18 / 20** |
+| joint | (3, 2, 3) sur 20 jeux | 0 | 1 | 2 / 20 |
+| LBM classique | G = 3, L = 6 sur 20 jeux | −111 | 1 (combinées) | 0 / 20 |
+
+- **L'ICL choisit le modèle de l'article sur 18 jeux sur 20.** Les trois familles trouvent les
+  vraies tailles et des partitions parfaites. Ce sont les paramètres en trop qui départagent les
+  modèles. Le joint a 2 paramètres de proportions de plus et perd 2,9 points en moyenne, comme
+  en E6 (b). Le LBM, qui a besoin de 6 groupes de colonnes avec chacun sa moyenne et sa
+  variance, a 23 paramètres de plus et perd 111 points.
+- La sélection par ICL ne pousse donc pas vers la loi jointe quand elle est inutile. Avec le
+  scénario (a), cela forme un contrôle dans les deux sens : l'ICL choisit le joint quand la loi
+  est creuse et le modèle de l'article quand l'indépendance est vraie. Sur 2 jeux sur 20, il se
+  trompe en faveur du joint, mais les partitions restent parfaites.
+
+![Sélection par ICL, indépendance vraie](figures/e6c_selection_b_indep.png)
+
+Tableaux complets, y compris chaque famille aux vraies tailles : `results/e6c/table.md` et
+`results/e6c_b_indep/table.md` ; tous les ajustements de la grille : `all_fits.csv` dans les
+mêmes dossiers. Calcul : 5 chaînes par modèle, 69 modèles par jeu en (a) et 75 en (b), environ
+4 min 30 s pour les 20 jeux de chaque scénario avec 11 processus.
 
 ### Suite : la loi jointe face au modèle de l'article
 
@@ -362,7 +385,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
 | E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
-| E6 (c) | `python experiments/e6c_selection.py` | `results/e6c/table.md`, `figures/e6c_selection.*` | — (extension) | fait |
+| E6 (c) | `python experiments/e6c_selection.py`, puis idem avec `--scenario b_indep` | `results/e6c/table.md`, `results/e6c_b_indep/table.md`, `figures/e6c_selection*` | — (extension) | fait |
 | E6 (d) | à écrire | ICL indépendant contre joint sur Fashion-MNIST, $\hat\rho$ estimée | — (extension) | à faire |
 | E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
 | E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |

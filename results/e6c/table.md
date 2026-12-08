@@ -28,4 +28,4 @@ Indépendant et joint en (3, 3, 3), LBM en (G = 3, L = 4). L'écart d'ICL est to
 | joint | 0 (0) | 28.0 (0) | 4.1 (0.31) | 0.998 (0.007) | 0.949 (0.025) | 0.961 (0.018) | 0.954 (0.022) |
 | LBM classique | -12.7 (2.1) | 29.0 (0) | 4.0 (0) | 0.998 (0.007) | 0.783 (0.020) | 0.751 (0.019) | 0.957 (0.021) |
 
-Moyenne (écart-type) sur les jeux. « ARI colonnes combinées » : ARI entre la partition des colonnes par couple (wμ_j, wΣ_j) (ou w_j pour le LBM) et la vraie partition en 4 combinaisons ; c'est la seule partition des colonnes que les trois familles estiment toutes. « combinaisons occupées » : nombre de couples (wμ, wΣ) distincts dans la partition finale (L pour le LBM).
+Moyenne (écart-type) sur les jeux. « ARI colonnes combinées » : ARI entre la partition des colonnes par couple (wμ_j, wΣ_j) (ou w_j pour le LBM) et la vraie partition en combinaisons ; c'est la seule partition des colonnes que les trois familles estiment toutes. « combinaisons occupées » : nombre de couples (wμ, wΣ) distincts dans la partition finale (L pour le LBM).
