@@ -162,9 +162,29 @@ groupe de lignes ($\sigma^2_{1\cdot} = (0{,}1;\ 1;\ 4)$, rapport jusqu'à 40), s
 - ECM donne toujours une log-vraisemblance complétée plus haute (c'est garanti par construction)
   et une erreur sur $\mu$ plus faible : de 20 % en Sim. 1, de 55 % quand les variances sont
   contrastées. $\Delta\sigma^2$ ne change pas.
-- **Les partitions sont identiques** (ARI = 1 partout, et ARI colonnes Σ = 0,957 contre 0,958 en
-  Sim. 2) : l'imprécision de l'étape M de l'article ne touche que l'estimation de $\mu$, pas le
-  co-clustering.
+- **Sur ces trois scénarios, les partitions sont identiques** (ARI = 1 partout, et ARI colonnes Σ
+  = 0,957 contre 0,958 en Sim. 2). Mais ces jeux sont faciles : l'erreur sur $\mu$ (≈ 0,01 par
+  coefficient) est minuscule devant l'écart entre groupes (≈ 1).
+
+![Gain d'ECM sur l'estimation de μ](figures/e1bis_gain.png)
+
+**Et quand le co-clustering est difficile ?** On reprend le scénario contrasté en multipliant les
+moyennes par $c$ (de 1 à 0,02), pour $n = 1000$ et $n = 200$, 20 jeux par niveau. Pour un jeu
+donné, les partitions et le bruit sont les mêmes à tous les niveaux : seules les moyennes se
+rapprochent.
+
+- L'erreur relative sur $\mu$ est **2 à 4 fois plus faible avec ECM à tous les niveaux**.
+- Tant que les partitions sont bien retrouvées, les deux règles donnent les mêmes partitions. Un
+  écart n'apparaît que lorsque le co-clustering est déjà dégradé, et il reste faible :
+  ARI lignes 0,845 contre 0,820 et ARI $w^\mu$ 0,17 contre 0,05 pour $n = 200$, $c = 0{,}02$
+  (ECM meilleur sur 15 jeux sur 20, moins bon sur 3). Pour $n = 1000$, l'écart reste
+  négligeable même au niveau le plus dur.
+- Les variances, elles, suffisent toujours à retrouver $w^\Sigma$ (ARI = 1 partout), et elles
+  portent une bonne partie de l'information sur les lignes, ce qui borne l'ARI lignes
+  vers 0,83.
+
+![ECM et étape M de l'article quand les moyennes se rapprochent](figures/e1bis_difficulte.png)
+
 - Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
 
 ## Reproduire les résultats
@@ -176,7 +196,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | # | Commande | Résultat | Article | État |
 |---|---|---|---|---|
 | E1 | `python experiments/e1_sim1.py` | `results/e1/table_vs_paper.md`, `figures/e1_*` | Tables 1–2, Fig. 1–2 | fait |
-| E1 bis | `python experiments/e1_sim1.py --m-rule ecm --no-figures`, idem `e2_sim2.py`, puis `python experiments/e1bis_compare.py` | `results/e1bis/table.md` (+ `results/e1_ecm/`, `results/e2_ecm/`) | — (correction de l'étape M) | fait |
+| E1 bis | `python experiments/e1_sim1.py --m-rule ecm --no-figures`, idem `e2_sim2.py`, puis `python experiments/e1bis_compare.py` | `results/e1bis/table.md`, `figures/e1bis_*` (+ `results/e1_ecm/`, `results/e2_ecm/`) | — (correction de l'étape M) | fait |
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
