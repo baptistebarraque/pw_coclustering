@@ -143,7 +143,29 @@ k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 
   `results/` (≈ 1 s par chaîne) ont été mesurés avec 11 processus en parallèle et sont gonflés
   par la concurrence entre processus.
 
-Tableaux complets et résultats par jeu : `results/e1/`, `results/e2/`.
+Tableaux complets et résultats par jeu : `results/e1/`, `results/e2/`, `results/e1bis/`.
+
+### E1 bis : étape M de l'article contre ECM
+
+L'étape M de l'article estime $\mu_{g\ell_\mu}$ par la moyenne simple du super-bloc, alors que
+les colonnes de ce super-bloc n'ont pas toutes la même variance : le vrai maximiseur est la
+moyenne pondérée par $1/\sigma^2$ (`m_rule="ecm"`). Mêmes données et mêmes graines pour les
+deux règles ; le 3ᵉ scénario reprend Sim. 1 avec des variances très contrastées dans chaque
+groupe de lignes ($\sigma^2_{1\cdot} = (0{,}1;\ 1;\ 4)$, rapport jusqu'à 40), sur 20 jeux.
+
+| Scénario | Δμ article | Δμ ECM | gain de log-vrais. complétée (ECM − article) | jeux où ECM l'emporte |
+|---|---|---|---|---|
+| Sim. 1 | 0.042 (0.014) | 0.034 (0.014) | 1.4 (1.5) | 50 / 50 |
+| Sim. 2 | 0.084 (0.023) | 0.082 (0.023) | 0.23 (0.15) | 50 / 50 |
+| Sim. 1, variances contrastées | 0.060 (0.021) | 0.027 (0.0092) | 18.7 (10.5) | 20 / 20 |
+
+- ECM donne toujours une log-vraisemblance complétée plus haute (c'est garanti par construction)
+  et une erreur sur $\mu$ plus faible : de 20 % en Sim. 1, de 55 % quand les variances sont
+  contrastées. $\Delta\sigma^2$ ne change pas.
+- **Les partitions sont identiques** (ARI = 1 partout, et ARI colonnes Σ = 0,957 contre 0,958 en
+  Sim. 2) : l'imprécision de l'étape M de l'article ne touche que l'estimation de $\mu$, pas le
+  co-clustering.
+- Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
 
 ## Reproduire les résultats
 
@@ -154,7 +176,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | # | Commande | Résultat | Article | État |
 |---|---|---|---|---|
 | E1 | `python experiments/e1_sim1.py` | `results/e1/table_vs_paper.md`, `figures/e1_*` | Tables 1–2, Fig. 1–2 | fait |
-| E1 bis | `python experiments/e1_sim1.py --m-rule ecm` (et `e2_sim2.py`) | `results/e1_ecm/` | — (correction de l'étape M) | script prêt |
+| E1 bis | `python experiments/e1_sim1.py --m-rule ecm --no-figures`, idem `e2_sim2.py`, puis `python experiments/e1bis_compare.py` | `results/e1bis/table.md` (+ `results/e1_ecm/`, `results/e2_ecm/`) | — (correction de l'étape M) | fait |
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
