@@ -222,8 +222,9 @@ ECM, 5 chaînes, 20 jeux par scénario. $G = 3$ ; (a) : $L_\mu = L_\Sigma = 3$, 
 **Portée de cette expérience.** Les tailles $(G, L_\mu, L_\Sigma)$ sont **fixées aux vraies
 valeurs** du scénario : il n'y a pas de sélection de modèle sur les tailles. L'ICL ne sert ici
 qu'à comparer deux structures (indépendante ou jointe) à tailles connues. La sélection conjointe
-des tailles et de la structure, et le cas de données réelles où le vrai modèle est inconnu, font
-l'objet de la suite (voir [Suite : la loi jointe face au modèle de l'article](#suite--la-loi-jointe-face-au-modèle-de-larticle)).
+des tailles et de la structure est traitée en
+[E6 (c)](#e6-c--sélection-des-tailles-et-de-la-structure-par-icl), les données réelles dans la
+[suite](#suite--la-loi-jointe-face-au-modèle-de-larticle).
 
 | Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ |
 |---|---|---|---|---|
@@ -281,16 +282,63 @@ Les quatre variantes ont le même coût (≈ 0,7 s par chaîne en (a) difficile 
 Les temps enregistrés dans `results/e6/` viennent d'une relance sur une machine plus chargée
 (environ 5 fois plus lente) et ne servent qu'à comparer les variantes entre elles.
 
+### E6 (c) : sélection des tailles et de la structure par ICL
+
+Mêmes 20 jeux que le scénario (a) difficile, mais les tailles ne sont plus fixées : l'ICL les
+choisit dans chacune des trois familles de modèles, puis entre les familles.
+
+- **indépendant** (article) et **joint** : $(G, L_\mu, L_\Sigma) \in \{2, 3, 4\}^3$ ;
+- **LBM classique** (`tied`) : $G \in \{2, 3, 4\}$, $L \in \{2, \dots, 6\}$.
+
+Le LBM est un concurrent sérieux. Avec $L = 4$ groupes de colonnes, il représente exactement les
+4 combinaisons occupées, chacune avec ses propres moyennes et variances. Il lui faut pour cela
+$2 \times 3 \times 4 = 24$ paramètres de blocs, contre $3 \times (3 + 3) = 18$ pour le modèle
+joint.
+
+Pour comparer les colonnes entre familles, on utilise l'**ARI des colonnes combinées** : la
+partition par couple $(w^\mu_j, w^\Sigma_j)$, ou $w_j$ pour le LBM, comparée à la vraie partition
+en 4 combinaisons. Les trois familles estiment toutes cette partition.
+
+| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI μ | ARI colonnes combinées | meilleur ICL |
+|---|---|---|---|---|---|
+| indépendant (article) | (3, 2, 3) sur 17 jeux, (3, 3, 3) sur 3 | −111 | 0.555 | 0.899 | 0 / 20 |
+| joint | **(3, 3, 3) sur 20 jeux** (les vraies) | 0 | **0.949** | **0.954** | **20 / 20** |
+| LBM classique | **G = 3, L = 4 sur 20 jeux** | −12,7 | (0.783) | **0.957** | 0 / 20 |
+
+- **Le modèle joint retrouve les vraies tailles sur les 20 jeux et a toujours le meilleur ICL.**
+  Le résultat de E6 (a) tient donc sans connaître les tailles.
+- **Le modèle de l'article choisit presque toujours $L_\mu = 2$ au lieu de 3** : il fusionne deux
+  groupes de moyennes. C'est une façon de limiter les dégâts. Aux vraies tailles, il placerait les
+  colonnes dans 6,8 combinaisons en moyenne au lieu de 4 (ARI combinées 0,82). Avec
+  $L_\mu = 2$, il n'en utilise plus que 5,2 (ARI combinées 0,90). Mais la partition par
+  moyennes est perdue (ARI μ 0,56), et son ICL reste inférieur de 111 à celui du joint.
+- **Le LBM retrouve aussi bien les colonnes que le modèle joint** (ARI combinées 0,957 contre
+  0,954), et l'ICL choisit toujours le bon $L = 4$. Le joint l'emporte par sa **parcimonie**.
+  Le LBM a 6 paramètres de blocs de plus, ce qui lui vaut une pénalité plus forte de 16,5. Il
+  ne regagne que 3,8 de log-vraisemblance complétée en moyenne. Le joint a donc un ICL
+  supérieur sur les 20 jeux (de 7 à 15 points, 12,7 en moyenne). Le joint est aussi plus **lisible** : il dit quels groupes de colonnes partagent leurs
+  moyennes et lesquels partagent leurs variances, ce que le LBM ne dit pas.
+- L'ARI μ du LBM (entre parenthèses) n'est pas une erreur du LBM. Le LBM a 4 groupes de colonnes
+  quand la vraie partition par moyennes en a 3, donc même une partition parfaite en 4
+  combinaisons donne un ARI μ < 1.
+- Les lignes sont retrouvées par tous les modèles choisis (ARI lignes 0,998).
+
+En résumé, sur ce scénario, la loi jointe apporte deux choses. Face au modèle de l'article, elle
+retrouve les bonnes partitions et les bonnes tailles. Face au LBM, elle retrouve les mêmes
+colonnes avec moins de paramètres et une structure interprétable.
+
+![Sélection par ICL dans chaque famille](figures/e6c_selection.png)
+
+Tableau complet, y compris chaque famille aux vraies tailles : `results/e6c/table.md` ; tous les
+ajustements de la grille : `results/e6c/all_fits.csv`. Calcul : 69 modèles × 5 chaînes par jeu,
+4 min 20 s pour les 20 jeux avec 11 processus.
+
 ### Suite : la loi jointe face au modèle de l'article
 
-E6 (a, b) montre l'intérêt de la loi jointe quand on connaît les vraies tailles. La suite du
-travail porte sur ce que la loi jointe apporte par rapport au modèle de l'article quand ces
-tailles ne sont pas connues (à faire) :
+E6 (a, b, c) montre l'intérêt de la loi jointe sur données simulées, à tailles connues puis
+choisies par l'ICL. Reste à voir ce qu'elle apporte sur des données réelles, où le vrai modèle
+est inconnu (à faire) :
 
-- **E6 (c), sélection sur données simulées.** Sur le scénario (a) difficile, recherche des tailles
-  par ICL pour trois modèles : indépendant (article), joint et LBM classique (`tied`). On regarde
-  le modèle et les tailles choisis, et les ARI obtenus. Le LBM est un concurrent sérieux : avec
-  $L = 4$ groupes de colonnes, il représente exactement les 4 combinaisons occupées.
 - **E6 (d), Fashion-MNIST.** Données réelles, sans vrai modèle : sélection de $(L_\mu, L_\Sigma)$
   et de la structure par ICL, ARI des lignes par rapport aux classes, table $\hat\rho$ estimée.
   On attend une loi jointe creuse : les pixels du fond ont à la fois une moyenne et une variance
@@ -314,7 +362,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
 | E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
-| E6 (c) | à écrire | modèle et tailles choisis par ICL (indépendant, joint, LBM), ARI | — (extension) | à faire |
+| E6 (c) | `python experiments/e6c_selection.py` | `results/e6c/table.md`, `figures/e6c_selection.*` | — (extension) | fait |
 | E6 (d) | à écrire | ICL indépendant contre joint sur Fashion-MNIST, $\hat\rho$ estimée | — (extension) | à faire |
 | E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
 | E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |
@@ -386,7 +434,7 @@ pw_coclustering/
 │   ├── criteria.py     # ARI, taux d'erreur, nombre de paramètres, ICL-BIC, erreurs Δ
 │   ├── plotting.py     # traces (Fig. 1) et heatmaps réordonnées (Fig. 2)
 │   ├── utils.py        # tirage catégoriel vectorisé, appariement hongrois, one-hot
-│   └── selection.py    # (à venir) recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
+│   └── selection.py    # sélection par ICL : recherche exhaustive sur une grille (glouton à venir)
 ├── experiments/        # un script par expérience, common.py (paramètres de l'article)
 ├── tests/              # pytest
 ├── results/            # sorties des expériences (CSV, JSON, tableaux)
