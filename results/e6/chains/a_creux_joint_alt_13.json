@@ -1,0 +1,52 @@
+[
+ {
+  "dataset": 13,
+  "variant": "joint_alt",
+  "chain": 0,
+  "lost_true": 0,
+  "loglik": -27969.721371475844,
+  "ari_r": 0.5255436880710334,
+  "ari_cmu": 0.8009255163496546,
+  "ari_csig": 0.9205308980658211
+ },
+ {
+  "dataset": 13,
+  "variant": "joint_alt",
+  "chain": 1,
+  "lost_true": 0,
+  "loglik": -27699.58034319738,
+  "ari_r": 1.0,
+  "ari_cmu": 0.9387969244685662,
+  "ari_csig": 0.953280177187154
+ },
+ {
+  "dataset": 13,
+  "variant": "joint_alt",
+  "chain": 2,
+  "lost_true": 0,
+  "loglik": -27702.21188999283,
+  "ari_r": 1.0,
+  "ari_cmu": 0.9387158497786533,
+  "ari_csig": 0.9381500357064305
+ },
+ {
+  "dataset": 13,
+  "variant": "joint_alt",
+  "chain": 3,
+  "lost_true": 0,
+  "loglik": -27700.115314314367,
+  "ari_r": 1.0,
+  "ari_cmu": 0.9387969244685662,
+  "ari_csig": 0.953280177187154
+ },
+ {
+  "dataset": 13,
+  "variant": "joint_alt",
+  "chain": 4,
+  "lost_true": 0,
+  "loglik": -27697.76036959495,
+  "ari_r": 1.0,
+  "ari_cmu": 0.9537958325918771,
+  "ari_csig": 0.9646191654356846
+ }
+]

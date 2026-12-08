@@ -210,6 +210,59 @@ zone de transition :
 
 - Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
 
+### E6 (extension) : loi jointe de $(w^\mu_j, w^\Sigma_j)$ contre indépendance
+
+L'article suppose $w^\mu$ et $w^\Sigma$ indépendants : $P(w^\mu_j = \ell, w^\Sigma_j = m) =
+\rho^\mu_\ell\,\rho^\Sigma_m$. Le mode `joint` remplace ce produit par une table libre
+$\rho_{\ell m}$ ($L_\mu L_\Sigma - 1$ paramètres au lieu de $L_\mu + L_\Sigma - 2$). Quatre
+variantes par jeu (mode × échantillonneur des colonnes), même graine pour les quatre, étape M
+ECM, 5 chaînes, 20 jeux par scénario. $G = 3$ ; (a) : $L_\mu = L_\Sigma = 3$, loi jointe creuse
+(4 cases occupées sur 9) ; (b) : Sim. 1, où l'indépendance est vraie.
+
+| Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ | meilleur ICL |
+|---|---|---|---|---|---|
+| (a) difficile, n = 100, p = 200, moyennes / 2 | indépendant, alterné (article) | 0 | 0.687 | 0.935 | 0 / 20 |
+| | indépendant, par couple | +0,6 | 0.680 | 0.933 | 0 / 20 |
+| | joint, par couple | **+121** | **0.950** | **0.963** | 18 / 20 |
+| | joint, alterné | +119 | 0.937 | 0.956 | 2 / 20 |
+| (a) facile, n = 500, p = 300 | indépendant (les deux) | 0 | 1 | 1 | 0 / 20 |
+| | joint (les deux) | **+229** | 1 | 1 | 20 / 20 |
+| (b) indépendance vraie (Sim. 1) | indépendant (les deux) | 0 | 1 | 1 | 18 / 20 |
+| | joint (les deux) | −2,9 | 1 | 1 | 2 / 20 |
+
+- **Quand la loi jointe est creuse, le mode joint retrouve mieux les colonnes** : ARI $w^\mu$
+  0,95 contre 0,69, et l'ICL le préfère sur les 20 jeux. L'explication : en mode indépendant,
+  le tirage de $w^\mu_j$ ignore $w^\Sigma_j$ ; avec la loi jointe, $P(w^\mu_j \mid w^\Sigma_j)$
+  est presque déterministe, et la partition par variances, bien retrouvée, transmet son
+  information à la partition par moyennes. Les lignes sont retrouvées dans tous les cas.
+- **Quand les partitions sont faciles**, toutes les variantes les retrouvent, mais seul l'ICL
+  distingue les modèles (+229 pour le joint sur les 20 jeux).
+- **Quand l'indépendance est vraie**, le joint ne fait pas mieux et son ICL est plus bas de 2,9
+  en moyenne (2 paramètres de plus, pénalité de $\log p \approx 4{,}6$). L'ICL choisit tout de
+  même le joint sur 2 jeux sur 20.
+- L'échantillonneur des colonnes compte peu ici : « par couple » et « alterné » donnent des
+  résultats proches, et le tirage par couple n'apporte rien en mode indépendant.
+
+![Loi jointe vraie et estimée](figures/e6_rho.png)
+
+![ARI des colonnes par variante](figures/e6_ari.png)
+
+**Le piège des cases vides.** En mode joint, une case de $\rho$ qui se vide pendant la chaîne
+reçoit $\rho_{\ell m} = 0$, donc $\log \rho_{\ell m} = -\infty$ : elle n'est plus jamais tirée.
+C'est voulu pour les cases vraiment vides (elles meurent toutes, ≈ 5 par chaîne dans le
+scénario difficile), mais une vraie case peut mourir aussi. Sur 100 chaînes uniques parties
+d'une partition aléatoire (scénario difficile), **11 perdent une vraie case**, quel que soit
+l'échantillonneur ; leur ARI $w^\mu$ tombe à 0,63–0,70 (contre 0,91–0,93 pour les autres). La
+case meurt pendant la chauffe, quand deux groupes de colonnes sont encore mélangés (dès les
+itérations 3 à 5 dans l'exemple examiné). Ces chaînes ont toujours une log-vraisemblance plus
+basse que la meilleure des 5 : aucune n'est gardée, et aucune vraie case n'est perdue dans les
+ajustements finaux. Plusieurs départs sont donc indispensables en mode joint ; un plancher sur
+$\rho$ pendant la chauffe serait un correctif possible (non testé).
+
+Les quatre variantes ont le même coût (≈ 0,7 s par chaîne en (a) difficile au premier passage).
+Les temps enregistrés dans `results/e6/` viennent d'une relance sur une machine plus chargée
+(environ 5 fois plus lente) et ne servent qu'à comparer les variantes entre elles.
+
 ## Reproduire les résultats
 
 Chaque commande se lance depuis la racine du dépôt. Les scripts reprennent là où ils se sont
@@ -224,7 +277,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
 | E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
-| E6 | `python experiments/e6_joint_vs_independent.py` | ICL, ARI, $\hat\rho$ joint | — (extension) | à faire |
+| E6 | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
 | E7 | `python experiments/e7_vem_vs_sem.py` | ELBO, ARI vs temps | — (extension) | optionnel |
 | E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
 
