@@ -2,7 +2,7 @@
 
 Ce document dit **quoi coder, dans quel ordre, et quelles figures/tableaux en sortir** pour la soutenance.
 Les squelettes du dépôt suivent ce plan : les utilitaires sont écrits (simulation, critères, ARI,
-alignement des étiquettes), le cœur des algorithmes (`sem_gibbs.py`, `vem.py`) est laissé en `TODO`
+alignement des étiquettes), le cœur de l'algorithme (`sem_gibbs.py`) est laissé en `TODO`
 avec les formules vectorisées en docstring, pour que tu l'écrives toi-même et puisses l'expliquer.
 
 ---
@@ -14,7 +14,7 @@ avec les formules vectorisées en docstring, pour que tu l'écrives toi-même et
 | Lister les implémentations existantes | Aucun code des auteurs ; `blockcluster` (R) fait le LBM classique, pas le parameter-wise → README, section « Implémentations » |
 | Reproduire les résultats | E1 (Sim. 1), E2 (Sim. 2), E3 (Sim. 3 réduite), E5 (Fashion-MNIST réduit) |
 | Proposer sa propre implémentation | `pwcoclust` : SEM-Gibbs en numpy, modes `independent`, `joint`, `tied` (= LBM classique) |
-| Suites / extensions | E6 (loi jointe), E7 (VEM, optionnel) |
+| Suites / extensions | E6 (loi jointe face au modèle de l'article : (a, b) à tailles connues, (c) sélection des tailles et de la structure, (d) Fashion-MNIST), E9 (Jester) |
 | Avis critique | E4 (LBM vs PW sur données simulées), E8 (sensibilité à l'initialisation), temps de calcul partout |
 
 Principe : **un seul code de SEM-Gibbs** avec trois modes. Le mode `tied` (w^μ = w^Σ) donne le LBM
@@ -36,11 +36,10 @@ parameter-wise-coclustering/
 │   ├── criteria.py         # ÉCRIT : ARI, MCR, erreurs Δ, nb de paramètres, ICL-BIC
 │   ├── init.py             # ÉCRIT : initialisations (k-means lignes / moyennes / log-variances de colonnes)
 │   ├── sem_gibbs.py        # À ÉCRIRE : SE-step (3 tirages), M-step, boucle, estimation finale
-│   ├── selection.py        # À ÉCRIRE (court) : recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
-│   └── vem.py              # OPTIONNEL : VEM avec q(z)·Π_j q(wμ_j, wΣ_j)
+│   └── selection.py        # À ÉCRIRE (court) : recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
 ├── experiments/            # un script = un résultat ; écrit dans results/ et figures/
 │   ├── e1_sim1.py  e2_sim2.py  e3_sim3_selection.py  e4_pw_vs_lbm.py
-│   ├── e5_fashion_mnist.py  e6_joint_vs_independent.py  e7_vem_vs_sem.py  e8_init_sensitivity.py
+│   ├── e5_fashion_mnist.py  e6_joint_vs_independent.py  e8_init_sensitivity.py
 │   └── common.py           # paramètres des simulations de l'article, sauvegarde JSON/CSV
 ├── tests/test_core.py      # tests rapides (formes, M-step exact, cohérence mode tied)
 ├── data/  (non versionné)  results/  figures/  notebooks/
@@ -127,11 +126,9 @@ ICL = log p(x, ẑ, ŵμ, ŵΣ; θ̂) − (G−1)/2 log n − (Lμ+LΣ−2)/2 lo
 `selection.py` : `exhaustive(x, grid)` et `greedy(x, start=(1,1,1), max=5)` qui renvoient la table
 (G, Lμ, LΣ, ICL, n_params, temps). **Parallélise avec joblib** : c'est le seul endroit coûteux.
 
-### 2.3 VEM (optionnel, priorité 4)
+### 2.3 VEM : abandonné
 
-q(z) = Π_i t_i et q(wμ, wΣ) = Π_j s_j avec s_j une matrice Lμ×LΣ (jointe par colonne).
-Alterner : mise à jour de t (lignes), de s (colonnes), M-step pondéré, calcul de l'ELBO (doit croître :
-c'est le test de non-régression). Initialisé par un SEM-Gibbs court. Formules einsum dans `vem.py`.
+Le VEM (ancienne E7) n'est pas traité : le temps restant va à l'étude de la loi jointe (E6 c, d et E9).
 
 ---
 
@@ -158,10 +155,11 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps) | 2 |
 | **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps | 2 |
 | **E5** | Fashion-MNIST réduit | t-shirt vs sandale, 500+500, 5 tirages (au lieu de 25), G=2, grille L ∈ {3,5,8} au lieu de 3..8 | **T7** : ARI, MCR, nb paramètres (PW vs LBM) ; **F4** : image 28×28 des groupes de colonnes (wμ et wΣ repliés en images, très parlant à l'oral) ; nb de combinaisons occupées | 2 |
-| **E6** | **Loi jointe vs indépendance** (extension) | (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) ; (c) Fashion-MNIST | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | 1 |
-| **E7** | VEM vs SEM-Gibbs (optionnel) | Sim. 1 et 2, 10 jeux | **F6** : ELBO par itération ; ARI vs temps de calcul ; maxima locaux (n_init) | 4 |
+| **E6 (a, b)** | **Loi jointe vs indépendance, tailles connues** (extension, fait) | (G, Lμ, LΣ) fixés aux vraies valeurs ; (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | 1 |
+| **E6 (c)** | **Sélection des tailles et de la structure** (extension) | scénario (a) difficile ; grille de tailles par ICL pour indépendant, joint et LBM `tied` (L = 4 représente exactement les 4 combinaisons occupées) | modèle et tailles choisis (fréquences), ARI, ICL | 1 |
+| **E6 (d)** | **Loi jointe sur Fashion-MNIST** (extension) | données de E5 ; sélection de (Lμ, LΣ) et de la structure par ICL, sans vrai modèle | ICL indep. vs joint, ARI lignes vs classes, ρ̂ estimée (fond : moyenne et variance faibles → loi jointe creuse attendue) | 2 |
 | **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 1 jeu, 30 départs aléatoires vs k-means | **F7** : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés | 3 |
-| E9 | Jester (si le temps) | G=11, L=6 vs PW même G, L | nb combinaisons occupées sur 36 (motivation de E6) | 5 |
+| E9 | Jester (si le temps) | G=11, L=6 vs PW même G, L ; aucune vérité (ni lignes ni colonnes) | nb combinaisons occupées sur 36 (motivation de E6), ICL indep. vs joint | 4 |
 
 ### Détails à ne pas rater
 
@@ -207,11 +205,11 @@ lire `sem_gibbs.py`.
 
 **Mar. 8** — mode `joint` avec `logp_wpair` (≈ 25 lignes de plus), `m_rule="ecm"` si pas fait lundi, `selection.py`, E6(a,b), E5 réduit, E3 réduit en fond.
 
-**Mer. 9** — E4, E8 ; VEM seulement si E1–E6 sont faits ; sinon figures finales.
+**Mer. 9** — E6 (c), puis E6 (d) (priorité : la loi jointe) ; E4, E8 s'il reste du temps ; sinon figures finales.
 
 **Jeu. 10** — README (commande → résultat), push git, figures intégrées aux slides.
 
-Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E7 → E8 → E3.
+Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E8 → E3.
 Vu les temps de calcul, le goulot sera ton temps d'écriture, pas la machine : E1+E2 complets dès lundi soir sont réalistes.
 
 ---

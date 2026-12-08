@@ -219,24 +219,42 @@ variantes par jeu (mode × échantillonneur des colonnes), même graine pour les
 ECM, 5 chaînes, 20 jeux par scénario. $G = 3$ ; (a) : $L_\mu = L_\Sigma = 3$, loi jointe creuse
 (4 cases occupées sur 9) ; (b) : Sim. 1, où l'indépendance est vraie.
 
-| Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ | meilleur ICL |
-|---|---|---|---|---|---|
-| (a) difficile, n = 100, p = 200, moyennes / 2 | indépendant, alterné (article) | 0 | 0.687 | 0.935 | 0 / 20 |
-| | indépendant, par couple | +0,6 | 0.680 | 0.933 | 0 / 20 |
-| | joint, par couple | **+121** | **0.950** | **0.963** | 18 / 20 |
-| | joint, alterné | +119 | 0.937 | 0.956 | 2 / 20 |
-| (a) facile, n = 500, p = 300 | indépendant (les deux) | 0 | 1 | 1 | 0 / 20 |
-| | joint (les deux) | **+229** | 1 | 1 | 20 / 20 |
-| (b) indépendance vraie (Sim. 1) | indépendant (les deux) | 0 | 1 | 1 | 18 / 20 |
-| | joint (les deux) | −2,9 | 1 | 1 | 2 / 20 |
+**Portée de cette expérience.** Les tailles $(G, L_\mu, L_\Sigma)$ sont **fixées aux vraies
+valeurs** du scénario : il n'y a pas de sélection de modèle sur les tailles. L'ICL ne sert ici
+qu'à comparer deux structures (indépendante ou jointe) à tailles connues. La sélection conjointe
+des tailles et de la structure, et le cas de données réelles où le vrai modèle est inconnu, font
+l'objet de la suite (voir [Suite : la loi jointe face au modèle de l'article](#suite--la-loi-jointe-face-au-modèle-de-larticle)).
+
+| Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ |
+|---|---|---|---|---|
+| (a) difficile, n = 100, p = 200, moyennes / 2 | indépendant, alterné (article) | 0 | 0.687 | 0.935 |
+| | indépendant, par couple | +0,6 | 0.680 | 0.933 |
+| | joint, par couple | **+121** | **0.950** | **0.963** |
+| | joint, alterné | +119 | 0.937 | 0.956 |
+| (a) facile, n = 500, p = 300 | indépendant (les deux) | 0 | 1 | 1 |
+| | joint (les deux) | **+229** | 1 | 1 |
+| (b) indépendance vraie (Sim. 1) | indépendant (les deux) | 0 | 1 | 1 |
+| | joint (les deux) | −2,9 | 1 | 1 |
+
+Jeux où l'ICL préfère le mode joint (l'un ou l'autre échantillonneur) au mode indépendant :
+**20 / 20** en (a) difficile, **20 / 20** en (a) facile, **2 / 20** en (b). Le tableau complet
+(`results/e6/table.md`) compte aussi les victoires par variante ; les deux échantillonneurs
+aboutissent souvent à la même partition, et les égalités y sont attribuées à la première
+variante listée : ces décomptes ne départagent donc pas les échantillonneurs.
 
 - **Quand la loi jointe est creuse, le mode joint retrouve mieux les colonnes** : ARI $w^\mu$
   0,95 contre 0,69, et l'ICL le préfère sur les 20 jeux. L'explication : en mode indépendant,
   le tirage de $w^\mu_j$ ignore $w^\Sigma_j$ ; avec la loi jointe, $P(w^\mu_j \mid w^\Sigma_j)$
   est presque déterministe, et la partition par variances, bien retrouvée, transmet son
-  information à la partition par moyennes. Les lignes sont retrouvées dans tous les cas.
+  information à la partition par moyennes. Le modèle indépendant, lui, répartit les colonnes
+  sur 6,8 combinaisons $(\ell_\mu, \ell_\Sigma)$ en moyenne, alors que seules 4 existent. Les
+  lignes sont retrouvées dans tous les cas.
 - **Quand les partitions sont faciles**, toutes les variantes les retrouvent, mais seul l'ICL
-  distingue les modèles (+229 pour le joint sur les 20 jeux).
+  distingue les modèles (+229 pour le joint sur les 20 jeux). À partitions égales, le gain de
+  log-vraisemblance complétée vient du seul terme $\sum_j \log \rho(w^\mu_j, w^\Sigma_j)$ : il
+  vaut environ $p$ fois l'information mutuelle entre $w^\mu$ et $w^\Sigma$, soit
+  $300 \times 0{,}80 \approx 241$, contre 240,6 observé. La pénalité des 4 paramètres en plus
+  ($2 \log p \approx 11$) en retranche peu.
 - **Quand l'indépendance est vraie**, le joint ne fait pas mieux et son ICL est plus bas de 2,9
   en moyenne (2 paramètres de plus, pénalité de $\log p \approx 4{,}6$). L'ICL choisit tout de
   même le joint sur 2 jeux sur 20.
@@ -263,6 +281,24 @@ Les quatre variantes ont le même coût (≈ 0,7 s par chaîne en (a) difficile 
 Les temps enregistrés dans `results/e6/` viennent d'une relance sur une machine plus chargée
 (environ 5 fois plus lente) et ne servent qu'à comparer les variantes entre elles.
 
+### Suite : la loi jointe face au modèle de l'article
+
+E6 (a, b) montre l'intérêt de la loi jointe quand on connaît les vraies tailles. La suite du
+travail porte sur ce que la loi jointe apporte par rapport au modèle de l'article quand ces
+tailles ne sont pas connues (à faire) :
+
+- **E6 (c), sélection sur données simulées.** Sur le scénario (a) difficile, recherche des tailles
+  par ICL pour trois modèles : indépendant (article), joint et LBM classique (`tied`). On regarde
+  le modèle et les tailles choisis, et les ARI obtenus. Le LBM est un concurrent sérieux : avec
+  $L = 4$ groupes de colonnes, il représente exactement les 4 combinaisons occupées.
+- **E6 (d), Fashion-MNIST.** Données réelles, sans vrai modèle : sélection de $(L_\mu, L_\Sigma)$
+  et de la structure par ICL, ARI des lignes par rapport aux classes, table $\hat\rho$ estimée.
+  On attend une loi jointe creuse : les pixels du fond ont à la fois une moyenne et une variance
+  faibles.
+- **E9, Jester** (si le temps le permet). Aucune vérité, ni en lignes ni en colonnes : on compte
+  le nombre de combinaisons $(\ell_\mu, \ell_\Sigma)$ occupées par le modèle de l'article (sur
+  36 avec $L_\mu = L_\Sigma = 6$) et on compare l'ICL des modes indépendant et joint.
+
 ## Reproduire les résultats
 
 Chaque commande se lance depuis la racine du dépôt. Les scripts reprennent là où ils se sont
@@ -277,9 +313,11 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
 | E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
-| E6 | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
-| E7 | `python experiments/e7_vem_vs_sem.py` | ELBO, ARI vs temps | — (extension) | optionnel |
+| E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
+| E6 (c) | à écrire | modèle et tailles choisis par ICL (indépendant, joint, LBM), ARI | — (extension) | à faire |
+| E6 (d) | à écrire | ICL indépendant contre joint sur Fashion-MNIST, $\hat\rho$ estimée | — (extension) | à faire |
 | E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
+| E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |
 
 ## Choix d'implémentation et écarts à l'article
 
@@ -348,9 +386,8 @@ pw_coclustering/
 │   ├── criteria.py     # ARI, taux d'erreur, nombre de paramètres, ICL-BIC, erreurs Δ
 │   ├── plotting.py     # traces (Fig. 1) et heatmaps réordonnées (Fig. 2)
 │   ├── utils.py        # tirage catégoriel vectorisé, appariement hongrois, one-hot
-│   ├── selection.py    # (à venir) recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
-│   └── vem.py          # (optionnel) VEM
-├── experiments/        # e1_sim1.py ... e8_init_sensitivity.py, common.py (paramètres de l'article)
+│   └── selection.py    # (à venir) recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
+├── experiments/        # un script par expérience, common.py (paramètres de l'article)
 ├── tests/              # pytest
 ├── results/            # sorties des expériences (CSV, JSON, tableaux)
 ├── figures/            # figures (PDF + PNG)
