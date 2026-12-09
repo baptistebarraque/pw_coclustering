@@ -611,14 +611,92 @@ Tableaux complets : `results/e5/table.md` ; tous les ajustements de la grille :
 `results/e5/all_fits.csv`. Calcul : 36 modèles par famille et par sous-échantillon (72 pour le
 joint, qui réajuste le modèle de l'article pour ses départs), environ 65 min avec 11 processus.
 
-#### Suite : la loi jointe face au modèle de l'article
+#### E9 : Jester, le jeu de données qui a motivé la loi jointe
 
-E6 (a–e) compare la loi jointe au modèle de l'article sur données simulées, puis sur
-Fashion-MNIST. Il reste, si le temps le permet :
+Dans l'article (Sect. 5.2), le modèle ajusté sur Jester avec $G = 11$ et
+$L_\mu = L_\Sigma = 6$ n'occupe que 17 des 36 combinaisons $(\ell_\mu, \ell_\Sigma)$. C'est ce
+qui nous a fait douter de l'hypothèse d'indépendance entre $w^\mu_j$ et $w^\Sigma_j$. Il y a aussi
+une raison a priori : les notes sont bornées dans $[-10, 10]$, donc une blague de moyenne extrême
+ne peut pas avoir une forte variance. E9 compare, sur ces données, le LBM classique, le modèle
+de l'article et la loi jointe.
 
-- **E9, Jester.** Aucune vérité, ni en lignes ni en colonnes : on compte le nombre de
-  combinaisons $(\ell_\mu, \ell_\Sigma)$ occupées par le modèle de l'article (sur 36 avec
-  $L_\mu = L_\Sigma = 6$) et on compare l'ICL des modes indépendant et joint.
+**Données.** Jeu 1 de Jester (Goldberg et al., 2001), fichier `jester-data-1.xls`. On garde les
+utilisateurs qui ont noté les 100 blagues : il y en a exactement 7200, comme dans l'article
+(le fichier 2 en contient 6 916 autres, qu'il faut donc écarter). Notes brutes, sans
+transformation. Aucune vérité, ni en lignes ni en colonnes.
+
+**Modèles.** Les tailles de l'article, chacune ajustée 5 fois avec des graines différentes (5
+chaînes par ajustement, réglages de E1, étape M ECM) :
+
+- LBM classique, $G = 11$, $L = 6$, et modèle de l'article, $(11, 6, 6)$ : la comparaison de
+  l'article ;
+- modèle de l'article aux tailles trouvées par sa recherche gloutonne, $(12, 5, 3)$ ;
+- loi jointe, $(11, 6, 6)$ et $(12, 5, 3)$, avec une chaîne supplémentaire partie de la
+  solution du modèle de l'article (voir le piège des cases vides, E6 d) ;
+- LBM classique avec $L = K$, le nombre de combinaisons occupées par le modèle de l'article
+  ($K = 17$ sur 4 répétitions, 20 sur la cinquième), avec une chaîne supplémentaire partie de ces
+  combinaisons. C'est le LBM qui a autant de groupes de colonnes que le modèle de l'article en
+  utilise réellement.
+
+| Modèle | nb param. | ICL article | ICL ici (meilleure répétition) | ICL − ICL article (6, 6), même répétition |
+|---|---|---|---|---|
+| LBM classique, $L = 6$ | 147 | −2 029 196 | −2 044 846 | −1 080 (320) |
+| modèle de l'article, (11, 6, 6) | 152 | −2 027 419 | −2 043 857 | 0 |
+| modèle de l'article, (12, 5, 3) | 113 | −2 027 378 | −2 044 388 | −500 (401) |
+| **loi jointe, (11, 6, 6)** | 177 | — | −2 043 751 | **+140 (78)**, 5 / 5 positifs |
+| loi jointe, (12, 5, 3) | 121 | — | −2 044 189 | −334 (507) |
+| **LBM classique, $L = K$** | 400 | — | **−2 041 713** | **+2 225 (436)**, 5 / 5 positifs |
+
+| Partitions des colonnes du modèle de l'article | (11, 6, 6) | (12, 5, 3) |
+|---|---|---|
+| combinaisons occupées | 17 sur 36 | 11 sur 15 |
+| attendues sous indépendance (permutation, IC 95 %) | 27,8 [25 ; 30] | 14,7 [14 ; 15] |
+| information mutuelle $I(w^\mu; w^\Sigma)$ (nats) | 0,694 | 0,449 |
+| attendue sous indépendance | 0,139 | 0,043 |
+| seuil de E6 (e), $\frac{(L_\mu - 1)(L_\Sigma - 1)}{2} \log p \,/\, p$ | 0,576 | 0,184 |
+
+La permutation mélange $w^\Sigma$ entre les colonnes (2000 tirages) : elle garde la taille des
+groupes et casse l'association. Les deux p-valeurs valent 1/2001, la plus petite possible.
+
+- **Nous retrouvons la creusité vue dans l'article, et elle n'est pas un artefact.** Le modèle
+  de l'article occupe 17 combinaisons sur 36, comme dans l'article. Avec 100 colonnes pour 36
+  cases, on attendrait des cases vides même sous indépendance, mais seulement 8 en moyenne
+  (27,8 occupées), jamais 19. L'information mutuelle de ses propres partitions est 5 fois
+  celle attendue sous indépendance, alors que ce modèle tire $w^\mu$ et $w^\Sigma$ comme
+  s'ils étaient indépendants. La figure montre la forme de la dépendance : les groupes de
+  moyenne élevée n'ont que des variances faibles, et les blagues mal notées se répartissent sur
+  les variances plus fortes. La corrélation entre |moyenne| et variance des 100 blagues vaut
+  −0,69.
+- **La loi jointe bat le modèle de l'article aux mêmes tailles sur les 5 répétitions** (+140
+  d'ICL en moyenne), comme le prévoit E6 (e) : l'information mutuelle (0,69) dépasse le seuil
+  (0,58). Les partitions des colonnes sont identiques (ARI de 1 sur $w^\mu$ et $w^\Sigma$) et
+  celle des lignes change peu (ARI 0,87) : le gain vient de la description de la loi de
+  $(w^\mu, w^\Sigma)$, pas de nouvelles partitions. Aux tailles $(12, 5, 3)$, la loi jointe bat
+  aussi le modèle de l'article aux mêmes tailles, mais les deux restent sous le $(11, 6, 6)$.
+- **Le piège des cases vides se retrouve.** Sans la chaîne partie de la solution du modèle de
+  l'article, le meilleur ICL de la loi jointe $(11, 6, 6)$ est inférieur de 642 (376) à celui du
+  modèle de l'article. Cette chaîne l'emporte sur les 5 répétitions, aux deux tailles.
+- **Le meilleur ICL revient au LBM classique avec $L = K$**, très au-dessus des deux autres
+  modèles (+2 225 sur le modèle de l'article, sur les 5 répétitions), malgré ses 400 paramètres.
+  Il réorganise les colonnes (ARI 0,59 avec les combinaisons dont il part). L'avantage du modèle
+  de l'article sur le LBM, dans l'article, tient donc au choix $L = 6$ pour le LBM : avec autant
+  de groupes de colonnes que de combinaisons utilisées, le LBM fait mieux. Ce que le modèle
+  parameter-wise garde, c'est la lisibilité : 6 + 6 groupes et une table de combinaisons, au lieu
+  de 17 groupes sans structure. La loi jointe rend cette table explicite.
+- **Écart de niveau avec l'article.** Nos ICL sont environ 16 000 en dessous de ceux de l'article
+  pour les trois modèles comparables, soit 0,02 par case de la matrice. Nous n'en connaissons pas
+  la cause (version des notes, meilleurs optima dans l'article). Les écarts entre modèles vont
+  dans le même sens pour le LBM : modèle de l'article moins LBM $L = 6$, +989 entre nos
+  meilleures répétitions contre +1 777 dans l'article. Ils divergent pour les tailles gloutonnes :
+  dans l'article, $(12, 5, 3)$ dépasse $(11, 6, 6)$ de 41 ; chez nous, il reste 531 en dessous.
+
+![Loi de (wμ, wΣ) sur Jester](figures/e9_rho.png)
+
+![Les 100 blagues de Jester](figures/e9_jokes.png)
+
+Tableau complet, avec l'accord (ARI) entre les partitions des modèles : `results/e9/table.md` ;
+tous les ajustements : `results/e9/all_fits.csv`. Calcul : 30 ajustements, environ 40 s
+chacun, 2 min au total avec 11 processus.
 
 ## Reproduire les résultats
 
@@ -639,7 +717,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E6 (e) | `python experiments/e6e_dependence.py` | `results/e6e/table.md`, `figures/e6e_dependence.*` | — (extension) | fait |
 | E6 (d) | même script que E5 | `results/e5/table.md`, `figures/e6d_rho.*` | — (extension) | fait |
 | E8 | `python experiments/e8_init_sensitivity.py` | `results/e8/table.md`, `figures/e8_init.*` | — (initialisation non décrite) | fait |
-| E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |
+| E9 | `python experiments/e9_jester.py` | `results/e9/table.md`, `figures/e9_rho.*`, `figures/e9_jokes.*` | Sect. 5.2 (Jester) + extension | fait |
 
 ## Choix d'implémentation et écarts à l'article
 

@@ -162,7 +162,7 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E6 (d)** | **Loi jointe sur Fashion-MNIST** (extension) | données de E5 ; sélection de (Lμ, LΣ) et de la structure par ICL, sans vrai modèle | ICL indep. vs joint, ARI lignes vs classes, ρ̂ estimée (fond : moyenne et variance faibles → loi jointe creuse attendue). Résultat : joint préféré 25/25, ρ̂ creuse, lignes inchangées ; piège des cases vides (départ depuis le modèle de l'article nécessaire) | fait |
 | **E6 (e)** | **Intensité de la dépendance** (extension) | scénario (a), ρ_t = (1−t) ρμ⊗ρΣ + t ρ_creuse, 10 niveaux × 20 jeux, tailles vraies | ICL joint − ICL indep. et ARI selon l'information mutuelle ; seuil prévu I > 2 log p / p | fait |
 | **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 10 jeux de E2 ; par jeu 30 départs aléatoires, 10 k-means (profils), 10 k-means (variance brute) | **F7** (`e8_init`) : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés. Résultat : 5–16 % des chaînes ratent ; pour k-means l'échec vient des lignes (deux groupes fusionnés), pas du départ de wΣ ; 7 % des chaînes aléatoires figées par le garde-fou des groupes vides | fait |
-| E9 | Jester (si le temps) | G=11, L=6 vs PW même G, L ; aucune vérité (ni lignes ni colonnes) | nb combinaisons occupées sur 36 (motivation de E6), ICL indep. vs joint | 4 |
+| **E9** | **Jester** (extension) | LBM L=6, PW (11,6,6) et (12,5,3), joint aux mêmes tailles, LBM L=K (K = combinaisons occupées) ; 5 répétitions ; aucune vérité | combinaisons occupées contre permutation, information mutuelle contre seuil E6 (e), ICL. Résultat : 17/36 occupées (27,8 attendues), I = 0,69 > 0,58, joint > article 5/5 (+140) ; LBM L=K meilleur ICL (+2 225) ; ICL ~16 000 sous l'article | fait |
 
 ### Détails à ne pas rater
 
@@ -177,8 +177,8 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
   échoue), classes 0 = t-shirt, 5 = sandale. Choix fait : pixels divisés par 255 (l'article ne dit rien), bruit
   N(0, 0,01²) sur les zéros comme l'article. Non fait (si le temps) : ce qui se passe **sans** bruit (lien avec la
   dégénérescence, revue §4.4).
-- **Jester** : jeu 1 de Goldberg (Berkeley). Les 7200 utilisateurs de l'article sont probablement ceux qui ont noté les
-  100 blagues (à vérifier en comptant).
+- **Jester** : jeu 1 de Goldberg (Berkeley). Les 7200 utilisateurs de l'article sont ceux du fichier 1 (`jester-data-1.xls`)
+  qui ont noté les 100 blagues (vérifié : 7200 exactement ; le fichier 2 en a 6 916 autres).
 
 ---
 
@@ -191,6 +191,7 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | 9. Critique | T7 (E5 : ordre de l'article inversé, ICL au bord de la grille, ICL peu corrélé à l'ARI), F7 (initialisation), temps de calcul |
 | 10–11. Loi jointe | F5 matrice ρ̂ (`e6_rho`), T8 ICL indep. vs joint, sélection E6 (c) (`e6c_selection`), seuil E6 (e) (`e6e_dependence`) |
 | 12. Loi jointe sur données réelles | `e6d_rho` (ρ̂ creuse contre produit des marges), piège des cases vides |
+| 12 bis. Jester | `e9_rho` (17/36 combinaisons, ρ̂ jointe), `e9_jokes`, LBM L=K meilleur ICL |
 | Poster | F2 + F4 (`e5_column_clusters`) + F5 / `e6d_rho` : les visuels les plus lisibles |
 
 Style : une palette pour les groupes, même ordre de groupes partout, police ≥ 14 pt, export PDF vectoriel.
