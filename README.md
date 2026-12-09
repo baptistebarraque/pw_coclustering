@@ -430,6 +430,12 @@ Moyenne (écart-type) sur les 25 sous-échantillons.
   l'article : à $(8, 8)$, le modèle de l'article atteint un ARI moyen de 0,90, contre 0,84 pour le
   LBM à $L = 8$. L'inversion vient de la sélection.
 
+![Groupes de colonnes repliés en images 28 × 28](figures/e5_column_clusters.png)
+
+Repliés en images $28 \times 28$, les groupes de colonnes dessinent des couronnes autour des
+silhouettes du t-shirt et de la sandale. $w^\Sigma$ sépare surtout le fond (variance du bruit
+seul) des pixels de l'objet, $w^\mu$ distingue en plus les zones propres à chaque classe.
+
 **Pourquoi ne retrouve-t-on pas la Table 7 ?** Le jeu de données et le protocole écrit sont les
 mêmes : images d'entraînement, mêmes classes, même bruit, même grille, même $G$, et les nombres de
 paramètres concordent. Restent les choix que l'article ne précise pas : échelle des intensités,
@@ -473,12 +479,6 @@ relance une chaîne partie des vraies classes et on compare son ICL à celui du 
 Tableau complet (deux échelles, intensité des sandales mal classées) :
 `results/e5/diagnostic.md`, produit par `python experiments/e5_diagnostic.py` (environ 15 min
 avec 11 processus).
-
-![Groupes de colonnes repliés en images 28 × 28](figures/e5_column_clusters.png)
-
-Repliés en images $28 \times 28$, les groupes de colonnes dessinent des couronnes autour des
-silhouettes du t-shirt et de la sandale. $w^\Sigma$ sépare surtout le fond (variance du bruit
-seul) des pixels de l'objet, $w^\mu$ distingue en plus les zones propres à chaque classe.
 
 ### E6 (d) : la loi jointe sur Fashion-MNIST
 
