@@ -116,7 +116,7 @@ Puis 20 SE-steps à θ fixé, vote majoritaire.
 **Initialisation** (point critique 2, l'article ne la décrit pas) : `n_init` départs : le premier =
 k-means sur les lignes → z, puis à z fixé k-means sur les profils de moyennes intra-groupe des colonnes → wμ
 et sur leurs profils de log-variances intra-groupe → wΣ ; les autres = aléatoires. (La variance brute des
-colonnes donne ARI(wΣ) ≈ 0,2 sur Sim. 1, les profils intra-groupe ≈ 1 : c'est déjà un résultat pour E8.) On garde le départ de plus grande log-vraisemblance complétée.
+colonnes donne un mauvais wΣ de départ, mais E8 montre que la chaîne le corrige en quelques itérations : seul le départ des lignes compte.) On garde le départ de plus grande log-vraisemblance complétée.
 
 ### 2.2 ICL-BIC et sélection (priorité 2)
 
@@ -161,7 +161,7 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E6 (c)** | **Sélection des tailles et de la structure** (extension) | scénario (a) difficile ; grille de tailles par ICL pour indépendant, joint et LBM `tied` (L = 4 représente exactement les 4 combinaisons occupées) ; contrôle sur le scénario (b) | modèle et tailles choisis (fréquences), ARI, ICL | fait |
 | **E6 (d)** | **Loi jointe sur Fashion-MNIST** (extension) | données de E5 ; sélection de (Lμ, LΣ) et de la structure par ICL, sans vrai modèle | ICL indep. vs joint, ARI lignes vs classes, ρ̂ estimée (fond : moyenne et variance faibles → loi jointe creuse attendue). Résultat : joint préféré 25/25, ρ̂ creuse, lignes inchangées ; piège des cases vides (départ depuis le modèle de l'article nécessaire) | fait |
 | **E6 (e)** | **Intensité de la dépendance** (extension) | scénario (a), ρ_t = (1−t) ρμ⊗ρΣ + t ρ_creuse, 10 niveaux × 20 jeux, tailles vraies | ICL joint − ICL indep. et ARI selon l'information mutuelle ; seuil prévu I > 2 log p / p | fait |
-| **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 1 jeu, 30 départs aléatoires vs k-means | **F7** : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés | 2 |
+| **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 10 jeux de E2 ; par jeu 30 départs aléatoires, 10 k-means (profils), 10 k-means (variance brute) | **F7** (`e8_init`) : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés. Résultat : 5–16 % des chaînes ratent ; pour k-means l'échec vient des lignes (deux groupes fusionnés), pas du départ de wΣ ; 7 % des chaînes aléatoires figées par le garde-fou des groupes vides | fait |
 | E9 | Jester (si le temps) | G=11, L=6 vs PW même G, L ; aucune vérité (ni lignes ni colonnes) | nb combinaisons occupées sur 36 (motivation de E6), ICL indep. vs joint | 4 |
 
 ### Détails à ne pas rater
@@ -212,7 +212,7 @@ lire `sem_gibbs.py`.
 
 **Mar. 8 – Mer. 9 (fait)** — E6 (c) et son contrôle, E6 (e), E5 complet et E6 (d) ; README à jour.
 
-**Mer. 9 (reste)** — E3 réduit (10 jeux, sans glouton) : fait ; puis E8 ; slides en parallèle.
+**Mer. 9 (reste)** — E3 réduit (10 jeux, sans glouton) : fait ; E8 : fait ; slides en parallèle.
 
 **Jeu. 10** — README (commande → résultat), push git, figures intégrées aux slides.
 

@@ -180,6 +180,54 @@ Nombre de jeux où chaque valeur est choisie :
 
 Tableau complet et ajustements par jeu : `results/e3/`.
 
+### E8 : sensibilité au départ (l'article ne décrit pas l'initialisation)
+
+Mêmes données que E2 (Simulation 2, 10 premiers jeux), chaînes uniques de 20 + 100 + 20
+itérations (étape M de l'article). Par jeu : 30 départs aléatoires, 10 départs k-means (défaut
+du dépôt : $w^\Sigma$ par k-means sur les profils de log-variances intra-groupe) et 10 départs
+k-means où $w^\Sigma$ vient de la variance brute de chaque colonne. Une chaîne « atteint le
+meilleur maximum » si sa log-vraisemblance complétée finale est à moins de 10 de la meilleure
+chaîne du jeu. Les chaînes réussies en sont à 3,2 au plus, les ratées à 83 au moins.
+
+| Départ | chaînes au meilleur maximum | écart si ratée (médiane) | ARI départ lignes / μ / Σ | chaînes figées |
+|---|---|---|---|---|
+| aléatoire | 252 / 300 (84 %) | 1 828 | 0,00 / 0,00 / 0,00 | 21 / 300 |
+| k-means, profils intra-groupe | 92 / 100 (92 %) | 7 036 | 0,82 / 0,74 / 0,65 | 0 / 100 |
+| k-means, variance brute | 95 / 100 (95 %) | 5 101 | 0,88 / 0,82 / 0,03 | 0 / 100 |
+
+![Sensibilité au départ, Simulation 2](figures/e8_init.png)
+
+- **Une chaîne seule ne suffit pas**, quel que soit le départ : 5 à 16 % des chaînes finissent
+  dans un maximum local, à des centaines ou des milliers d'unités de log-vraisemblance. Avec
+  5 chaînes (une k-means, quatre aléatoires, réglage de E1–E3), la probabilité de tout rater
+  est de l'ordre de $0{,}08 \times 0{,}16^4 \approx 5 \cdot 10^{-5}$. Cela explique que E2
+  retrouve les partitions sur ses 50 jeux, alors que l'article a des jeux ratés.
+- **Pour k-means, tout se joue sur les lignes.** Toutes les chaînes k-means ratées partent
+  d'une partition des lignes où k-means a fusionné deux groupes (ARI de départ ≤ 0,5). Sur
+  ces départs, 13 sur 17 échouent ; avec un ARI de départ > 0,5, les 183 chaînes réussissent.
+  k-means ne voit que les moyennes, alors que les groupes de lignes de la Sim. 2 diffèrent
+  aussi par leurs variances.
+- **La partition de départ des colonnes ne compte pas.** Partie de $w^\Sigma$ à ARI 0,03
+  (variance brute), la chaîne le reconstruit en quelques itérations et finit aussi bien que
+  partie des profils (panneau central). L'intuition du plan, selon laquelle il faudrait de
+  bons profils de variances pour initialiser, est donc fausse pour le résultat final.
+- **Les départs aléatoires ratent de trois façons** : $w^\mu$ avec deux groupes fusionnés
+  (ARI ≈ 0,44, écart ≈ 1 300), lignes fausses (ARI ≈ 0,54, écart ≈ 1 800), ou **chaîne figée
+  par le garde-fou des groupes vides** (21 chaînes sur 300). Dans ce dernier cas, après le
+  premier balayage, un groupe de lignes de quelques individus « veut » se vider. Tous les
+  tirages de $z$ sont alors rejetés (≈ 1 309 sur ≈ 1 320) et $z$ ne bouge plus de toute la
+  chaîne ($\hat\pi$ reste à (0,295 ; 0,65 ; 0,055)), tandis que les colonnes continuent
+  d'évoluer. Au vote final, sans garde-fou, le groupe se vide tout de même : la partition
+  rendue n'a que 2 groupes de lignes. L'article ne dit pas comment il traite les groupes
+  vides. Notre garde-fou ne sauve pas ces chaînes, il les fige : c'est un argument de plus
+  pour lancer plusieurs départs.
+- Une chaîne bloquée peut s'échapper tard (panneau de droite : une chaîne k-means rejoint le
+  bon maximum à l'itération ≈ 102). Une chauffe de 20 itérations ne garantit donc pas que
+  les 100 itérations moyennées dans $\hat\theta$ appartiennent au même régime : il faut
+  regarder les traces, ce que l'article ne fait que pour une chaîne (Fig. 1).
+
+Tableau complet et chaînes : `results/e8/` (`--sim sim1` pour la Simulation 1).
+
 ### E1 bis : étape M de l'article contre ECM
 
 L'étape M de l'article estime $\mu_{g\ell_\mu}$ par la moyenne simple du super-bloc, alors que
@@ -584,7 +632,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E6 (c) | `python experiments/e6c_selection.py`, puis idem avec `--scenario b_indep` | `results/e6c/table.md`, `results/e6c_b_indep/table.md`, `figures/e6c_selection*` | — (extension) | fait |
 | E6 (e) | `python experiments/e6e_dependence.py` | `results/e6e/table.md`, `figures/e6e_dependence.*` | — (extension) | fait |
 | E6 (d) | même script que E5 | `results/e5/table.md`, `figures/e6d_rho.*` | — (extension) | fait |
-| E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
+| E8 | `python experiments/e8_init_sensitivity.py` | `results/e8/table.md`, `figures/e8_init.*` | — (initialisation non décrite) | fait |
 | E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |
 
 ## Choix d'implémentation et écarts à l'article
