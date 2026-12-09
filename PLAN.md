@@ -15,7 +15,7 @@ avec les formules vectorisées en docstring, pour que tu l'écrives toi-même et
 | Reproduire les résultats | E1 (Sim. 1), E2 (Sim. 2), E3 (Sim. 3 réduite), E5 (Fashion-MNIST, protocole complet) |
 | Proposer sa propre implémentation | `pwcoclust` : SEM-Gibbs en numpy, modes `independent`, `joint`, `tied` (= LBM classique) |
 | Suites / extensions | E6 (loi jointe face au modèle de l'article : (a, b) à tailles connues, (c) sélection des tailles et de la structure, (d) Fashion-MNIST, (e) dépendance progressive), E9 (Jester) |
-| Avis critique | E4 (LBM vs PW sur données simulées), E8 (sensibilité à l'initialisation), temps de calcul partout |
+| Avis critique | E1 bis (étape M), E8 (sensibilité à l'initialisation), LBM vs PW dans E5 et E6 (c), temps de calcul partout |
 
 Principe : **un seul code de SEM-Gibbs** avec trois modes. Le mode `tied` (w^μ = w^Σ) donne le LBM
 gaussien classique : c'est ta validation interne (à défaut de `blockcluster`) et ton comparateur.
@@ -38,7 +38,7 @@ parameter-wise-coclustering/
 │   ├── sem_gibbs.py        # À ÉCRIRE : SE-step (3 tirages), M-step, boucle, estimation finale
 │   └── selection.py        # À ÉCRIRE (court) : recherche exhaustive et gloutonne sur (G, Lμ, LΣ)
 ├── experiments/            # un script = un résultat ; écrit dans results/ et figures/
-│   ├── e1_sim1.py  e2_sim2.py  e3_sim3_selection.py  e4_pw_vs_lbm.py
+│   ├── e1_sim1.py  e2_sim2.py  e3_sim3_selection.py
 │   ├── e5_fashion_mnist.py  e6_joint_vs_independent.py  e8_init_sensitivity.py
 │   └── common.py           # paramètres des simulations de l'article, sauvegarde JSON/CSV
 ├── tests/test_core.py      # tests rapides (formes, M-step exact, cohérence mode tied)
@@ -155,7 +155,7 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E1 bis** | Étape M de l'article vs ECM | Sim. 1, Sim. 2 et un scénario à variances très contrastées, `m_rule` ∈ {paper, ecm} | Δμ, ARI, log-vraisemblance complétée finale | 2 |
 | **E2** | Reproduction Sim. 2 | n=200, p=500, G=3, Lμ=3, LΣ=2, 50 jeux | **T3**, **T4** comme E1 | 1 |
 | **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps). Résultat (10 jeux, sans glouton) : (3, 3, 3) choisi 10/10, ARI = 1 ; 2e modèle (3, 4, 3) ou (3, 3, 4) à ≈ 23 d'ICL = une pénalité (le groupe en trop ne gagne rien en vraisemblance) ; 15 min CPU par jeu | fait (réduit) |
-| **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps. En grande partie couvert par E6 (c) et E5, qui comparent déjà au LBM | 3 |
+| **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps. En grande partie couvert par E6 (c) et E5, qui comparent déjà au LBM | abandonné (pas de script) |
 | **E5** | Fashion-MNIST (fait) | protocole complet de l'article : t-shirt vs sandale, 500+500, 25 tirages, G=2, grille 3..8, pixels /255 ; ≈ 65 min avec E6 (d) | **T7** : ARI, MCR, nb paramètres (PW vs LBM) ; **F4** : image 28×28 des groupes de colonnes ; nb de combinaisons occupées. Résultat : ordre de l'article inversé (LBM 0,83 > PW 0,71), ICL au bord de la grille | fait |
 | **E6 (a, b)** | **Loi jointe vs indépendance, tailles connues** (extension) | (G, Lμ, LΣ) fixés aux vraies valeurs ; (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | fait |
 | **E6 (c)** | **Sélection des tailles et de la structure** (extension) | scénario (a) difficile ; grille de tailles par ICL pour indépendant, joint et LBM `tied` (L = 4 représente exactement les 4 combinaisons occupées) ; contrôle sur le scénario (b) | modèle et tailles choisis (fréquences), ARI, ICL | fait |
@@ -216,7 +216,7 @@ lire `sem_gibbs.py`.
 
 **Jeu. 10** — README (commande → résultat), push git, figures intégrées aux slides.
 
-Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E4 → E8 → E3.
+Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E4 → E8 → E3. (E4 coupé : couvert par E5 et E6 (c), squelette supprimé ; idem pour le squelette VEM / E7.)
 Vu les temps de calcul, le goulot sera ton temps d'écriture, pas la machine : E1+E2 complets dès lundi soir sont réalistes.
 
 ---

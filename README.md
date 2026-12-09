@@ -84,7 +84,9 @@ Réglages de l'article : 20 itérations de chauffe, 100 itérations moyennées, 
 étape M de l'article (`m_rule="paper"`). Nous lançons 5 chaînes par jeu (une initialisée par
 k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 50 jeux simulés.
 
-### E1 : Simulation 1 ($n = 1000$, $p = 100$, $G = 3$, $L_\mu = 2$, $L_\Sigma = 3$), Tables 1–2 de l'article
+### Reproduction des résultats de l'article
+
+#### E1 : Simulation 1 ($n = 1000$, $p = 100$, $G = 3$, $L_\mu = 2$, $L_\Sigma = 3$), Tables 1–2 de l'article
 
 | | Article | Ce dépôt |
 |---|---|---|
@@ -101,7 +103,7 @@ k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 
 
 ![Co-clustering estimé, Simulation 1](figures/e1_coclustering.png)
 
-### E2 : Simulation 2 ($n = 200$, $p = 500$, $G = 3$, $L_\mu = 3$, $L_\Sigma = 2$), Tables 3–4 de l'article
+#### E2 : Simulation 2 ($n = 200$, $p = 500$, $G = 3$, $L_\mu = 3$, $L_\Sigma = 2$), Tables 3–4 de l'article
 
 | | Article | Ce dépôt |
 |---|---|---|
@@ -118,7 +120,7 @@ k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 
 
 ![Co-clustering estimé, Simulation 2](figures/e2_coclustering.png)
 
-### Ce que l'on en retient
+#### Ce que l'on retient de E1 et E2
 
 - **Les résultats de l'article sont reproduits**, et les partitions sont même retrouvées sur
   tous les jeux. Dans l'article, les écarts-types de Δμ (0,70 pour une moyenne de 0,14 en
@@ -145,7 +147,7 @@ k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 
 
 Tableaux complets et résultats par jeu : `results/e1/`, `results/e2/`, `results/e1bis/`.
 
-### E3 : sélection par ICL-BIC, Simulation 3 ($n = 2000$, $p = 500$, $G = L_\mu = L_\Sigma = 3$), Table 5 de l'article
+#### E3 : sélection par ICL-BIC, Simulation 3 ($n = 2000$, $p = 500$, $G = L_\mu = L_\Sigma = 3$), Table 5 de l'article
 
 Recherche exhaustive sur $(G, L_\mu, L_\Sigma) \in \{2, 3, 4\}^3$ (27 modèles par jeu), modèle et
 réglages de l'article (étape M `paper`, 20 + 100 + 20 itérations, 5 chaînes par modèle). Version
@@ -180,307 +182,7 @@ Nombre de jeux où chaque valeur est choisie :
 
 Tableau complet et ajustements par jeu : `results/e3/`.
 
-### E8 : sensibilité au départ (l'article ne décrit pas l'initialisation)
-
-Mêmes données que E2 (Simulation 2, 10 premiers jeux), chaînes uniques de 20 + 100 + 20
-itérations (étape M de l'article). Par jeu : 30 départs aléatoires, 10 départs k-means (défaut
-du dépôt : $w^\Sigma$ par k-means sur les profils de log-variances intra-groupe) et 10 départs
-k-means où $w^\Sigma$ vient de la variance brute de chaque colonne. Une chaîne « atteint le
-meilleur maximum » si sa log-vraisemblance complétée finale est à moins de 10 de la meilleure
-chaîne du jeu. Les chaînes réussies en sont à 3,2 au plus, les ratées à 83 au moins.
-
-| Départ | chaînes au meilleur maximum | écart si ratée (médiane) | ARI départ lignes / μ / Σ | chaînes figées |
-|---|---|---|---|---|
-| aléatoire | 252 / 300 (84 %) | 1 828 | 0,00 / 0,00 / 0,00 | 21 / 300 |
-| k-means, profils intra-groupe | 92 / 100 (92 %) | 7 036 | 0,82 / 0,74 / 0,65 | 0 / 100 |
-| k-means, variance brute | 95 / 100 (95 %) | 5 101 | 0,88 / 0,82 / 0,03 | 0 / 100 |
-
-![Sensibilité au départ, Simulation 2](figures/e8_init.png)
-
-- **Une chaîne seule ne suffit pas**, quel que soit le départ : 5 à 16 % des chaînes finissent
-  dans un maximum local, à des centaines ou des milliers d'unités de log-vraisemblance. Avec
-  5 chaînes (une k-means, quatre aléatoires, réglage de E1–E3), la probabilité de tout rater
-  est de l'ordre de $0{,}08 \times 0{,}16^4 \approx 5 \cdot 10^{-5}$. Cela explique que E2
-  retrouve les partitions sur ses 50 jeux, alors que l'article a des jeux ratés.
-- **Pour k-means, tout se joue sur les lignes.** Toutes les chaînes k-means ratées partent
-  d'une partition des lignes où k-means a fusionné deux groupes (ARI de départ ≤ 0,5). Sur
-  ces départs, 13 sur 17 échouent ; avec un ARI de départ > 0,5, les 183 chaînes réussissent.
-  k-means ne voit que les moyennes, alors que les groupes de lignes de la Sim. 2 diffèrent
-  aussi par leurs variances.
-- **La partition de départ des colonnes ne compte pas.** Partie de $w^\Sigma$ à ARI 0,03
-  (variance brute), la chaîne le reconstruit en quelques itérations et finit aussi bien que
-  partie des profils (panneau central). L'intuition du plan, selon laquelle il faudrait de
-  bons profils de variances pour initialiser, est donc fausse pour le résultat final.
-- **Les départs aléatoires ratent de trois façons** : $w^\mu$ avec deux groupes fusionnés
-  (ARI ≈ 0,44, écart ≈ 1 300), lignes fausses (ARI ≈ 0,54, écart ≈ 1 800), ou **chaîne figée
-  par le garde-fou des groupes vides** (21 chaînes sur 300). Dans ce dernier cas, après le
-  premier balayage, un groupe de lignes de quelques individus « veut » se vider. Tous les
-  tirages de $z$ sont alors rejetés (≈ 1 309 sur ≈ 1 320) et $z$ ne bouge plus de toute la
-  chaîne ($\hat\pi$ reste à (0,295 ; 0,65 ; 0,055)), tandis que les colonnes continuent
-  d'évoluer. Au vote final, sans garde-fou, le groupe se vide tout de même : la partition
-  rendue n'a que 2 groupes de lignes. L'article ne dit pas comment il traite les groupes
-  vides. Notre garde-fou ne sauve pas ces chaînes, il les fige : c'est un argument de plus
-  pour lancer plusieurs départs.
-- Une chaîne bloquée peut s'échapper tard (panneau de droite : une chaîne k-means rejoint le
-  bon maximum à l'itération ≈ 102). Une chauffe de 20 itérations ne garantit donc pas que
-  les 100 itérations moyennées dans $\hat\theta$ appartiennent au même régime : il faut
-  regarder les traces, ce que l'article ne fait que pour une chaîne (Fig. 1).
-
-Tableau complet et chaînes : `results/e8/` (`--sim sim1` pour la Simulation 1).
-
-### E1 bis : étape M de l'article contre ECM
-
-L'étape M de l'article estime $\mu_{g\ell_\mu}$ par la moyenne simple du super-bloc, alors que
-les colonnes de ce super-bloc n'ont pas toutes la même variance : le vrai maximiseur est la
-moyenne pondérée par $1/\sigma^2$ (`m_rule="ecm"`). Mêmes données et mêmes graines pour les
-deux règles ; le 3ᵉ scénario reprend Sim. 1 avec des variances très contrastées dans chaque
-groupe de lignes ($\sigma^2_{1\cdot} = (0{,}1;\ 1;\ 4)$, rapport jusqu'à 40), sur 20 jeux.
-
-| Scénario | Δμ article | Δμ ECM | gain de log-vrais. complétée (ECM − article) | jeux où ECM l'emporte |
-|---|---|---|---|---|
-| Sim. 1 | 0.042 (0.014) | 0.034 (0.014) | 1.4 (1.5) | 50 / 50 |
-| Sim. 2 | 0.084 (0.023) | 0.082 (0.023) | 0.23 (0.15) | 50 / 50 |
-| Sim. 1, variances contrastées | 0.060 (0.021) | 0.027 (0.0092) | 18.7 (10.5) | 20 / 20 |
-
-- ECM donne toujours une log-vraisemblance complétée plus haute (c'est garanti par construction)
-  et une erreur sur $\mu$ plus faible : de 20 % en Sim. 1, de 55 % quand les variances sont
-  contrastées. $\Delta\sigma^2$ ne change pas.
-- **Sur ces trois scénarios, les partitions sont identiques** (ARI = 1 partout, et ARI colonnes Σ
-  = 0,957 contre 0,958 en Sim. 2). Mais ces jeux sont faciles : l'erreur sur $\mu$ (≈ 0,01 par
-  coefficient) est minuscule devant l'écart entre groupes (≈ 1).
-
-![Gain d'ECM sur l'estimation de μ](figures/e1bis_gain.png)
-
-**Et quand le co-clustering est difficile ?** On reprend le scénario contrasté en multipliant les
-moyennes par $c$ (de 1 à 0,02), pour $n = 1000$ et $n = 200$, 20 jeux par niveau. Pour un jeu
-donné, les partitions et le bruit sont les mêmes à tous les niveaux : seules les moyennes se
-rapprochent.
-
-- L'erreur relative sur $\mu$ est **2 à 4 fois plus faible avec ECM à tous les niveaux**.
-- Tant que les partitions sont bien retrouvées, les deux règles donnent les mêmes partitions. Un
-  écart n'apparaît que lorsque le co-clustering est déjà dégradé, et il reste faible :
-  ARI lignes 0,845 contre 0,820 et ARI $w^\mu$ 0,17 contre 0,05 pour $n = 200$, $c = 0{,}02$
-  (ECM meilleur sur 15 jeux sur 20, moins bon sur 3). Pour $n = 1000$, l'écart reste
-  négligeable même au niveau le plus dur.
-- Les variances, elles, suffisent toujours à retrouver $w^\Sigma$ (ARI = 1 partout), et elles
-  portent une bonne partie de l'information sur les lignes, ce qui borne l'ARI lignes
-  vers 0,83.
-
-![ECM et étape M de l'article quand les moyennes se rapprochent](figures/e1bis_difficulte.png)
-
-**Et si les variances ne séparent pas les lignes ?** Même expérience avec les mêmes variances
-$(0{,}1;\ 1;\ 4)$ pour les trois groupes de lignes : les lignes ne se distinguent plus que par
-leurs moyennes, et l'estimation de $\mu$ pèse directement sur $z$. L'écart devient net dans la
-zone de transition :
-
-| n | c | ARI lignes article | ARI lignes ECM | jeux où ECM est meilleur / pire |
-|---|---|---|---|---|
-| 200 | 0,2 | 0,728 | **0,871** | 14 / 5 |
-| 1000 | 0,1 | 0,397 | **0,435** | 17 / 3 |
-| 1000 | 0,05 | 0,051 | **0,135** | 19 / 1 |
-
-- Pour $n = 200$, $c = 0{,}2$, l'étape M de l'article fait échouer 8 jeux sur 20 (ARI lignes
-  entre 0,46 et 0,74), alors qu'ECM reste entre 0,82 et 0,94 sur tous les jeux. Une moyenne
-  simple, dominée par les colonnes de grande variance, estime mal $\mu$ ; le tirage de $z$, qui
-  dépend de $\hat\mu$, s'en trouve dégradé, et la chaîne s'enlise dans une mauvaise partition.
-- Loin de la transition, rien ne change : quand le signal est fort, les deux règles retrouvent
-  tout ; quand il est trop faible, aucune ne retrouve rien.
-- **Conclusion** : l'étape M de l'article est sous-optimale pour estimer $\mu$ dans tous les cas,
-  et elle peut aussi coûter des partitions quand les lignes ne sont séparées que par les moyennes
-  et que le signal est proche du seuil de détection.
-
-![ECM et étape M de l'article, variances identiques entre groupes de lignes](figures/e1bis_difficulte_egales.png)
-
-- Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
-
-### E6 (extension) : loi jointe de $(w^\mu_j, w^\Sigma_j)$ contre indépendance
-
-L'article suppose $w^\mu$ et $w^\Sigma$ indépendants : $P(w^\mu_j = \ell, w^\Sigma_j = m) =
-\rho^\mu_\ell\,\rho^\Sigma_m$. Le mode `joint` remplace ce produit par une table libre
-$\rho_{\ell m}$ ($L_\mu L_\Sigma - 1$ paramètres au lieu de $L_\mu + L_\Sigma - 2$). Quatre
-variantes par jeu (mode × échantillonneur des colonnes), même graine pour les quatre, étape M
-ECM, 5 chaînes, 20 jeux par scénario. $G = 3$ ; (a) : $L_\mu = L_\Sigma = 3$, loi jointe creuse
-(4 cases occupées sur 9) ; (b) : Sim. 1, où l'indépendance est vraie.
-
-**Portée de cette expérience.** Les tailles $(G, L_\mu, L_\Sigma)$ sont **fixées aux vraies
-valeurs** du scénario : il n'y a pas de sélection de modèle sur les tailles. L'ICL ne sert ici
-qu'à comparer deux structures (indépendante ou jointe) à tailles connues. La sélection conjointe
-des tailles et de la structure est traitée en
-[E6 (c)](#e6-c--sélection-des-tailles-et-de-la-structure-par-icl), les données réelles dans la
-[suite](#suite--la-loi-jointe-face-au-modèle-de-larticle).
-
-| Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ |
-|---|---|---|---|---|
-| (a) difficile, n = 100, p = 200, moyennes / 2 | indépendant, alterné (article) | 0 | 0.687 | 0.935 |
-| | indépendant, par couple | +0,6 | 0.680 | 0.933 |
-| | joint, par couple | **+121** | **0.950** | **0.963** |
-| | joint, alterné | +119 | 0.937 | 0.956 |
-| (a) facile, n = 500, p = 300 | indépendant (les deux) | 0 | 1 | 1 |
-| | joint (les deux) | **+229** | 1 | 1 |
-| (b) indépendance vraie (Sim. 1) | indépendant (les deux) | 0 | 1 | 1 |
-| | joint (les deux) | −2,9 | 1 | 1 |
-
-Jeux où l'ICL préfère le mode joint (l'un ou l'autre échantillonneur) au mode indépendant :
-**20 / 20** en (a) difficile, **20 / 20** en (a) facile, **2 / 20** en (b). Le tableau complet
-(`results/e6/table.md`) compte aussi les victoires par variante ; les deux échantillonneurs
-aboutissent souvent à la même partition, et les égalités y sont attribuées à la première
-variante listée : ces décomptes ne départagent donc pas les échantillonneurs.
-
-- **Quand la loi jointe est creuse, le mode joint retrouve mieux les colonnes** : ARI $w^\mu$
-  0,95 contre 0,69, et l'ICL le préfère sur les 20 jeux. L'explication : en mode indépendant,
-  le tirage de $w^\mu_j$ ignore $w^\Sigma_j$ ; avec la loi jointe, $P(w^\mu_j \mid w^\Sigma_j)$
-  est presque déterministe, et la partition par variances, bien retrouvée, transmet son
-  information à la partition par moyennes. Le modèle indépendant, lui, répartit les colonnes
-  sur 6,8 combinaisons $(\ell_\mu, \ell_\Sigma)$ en moyenne, alors que seules 4 existent. Les
-  lignes sont retrouvées dans tous les cas.
-- **Quand les partitions sont faciles**, toutes les variantes les retrouvent, mais seul l'ICL
-  distingue les modèles (+229 pour le joint sur les 20 jeux). À partitions égales, le gain de
-  log-vraisemblance complétée vient du seul terme $\sum_j \log \rho(w^\mu_j, w^\Sigma_j)$ : il
-  vaut environ $p$ fois l'information mutuelle entre $w^\mu$ et $w^\Sigma$, soit
-  $300 \times 0{,}80 \approx 241$, contre 240,6 observé. La pénalité des 4 paramètres en plus
-  ($2 \log p \approx 11$) en retranche peu.
-- **Quand l'indépendance est vraie**, le joint ne fait pas mieux et son ICL est plus bas de 2,9
-  en moyenne (2 paramètres de plus, pénalité de $\log p \approx 4{,}6$). L'ICL choisit tout de
-  même le joint sur 2 jeux sur 20.
-- L'échantillonneur des colonnes compte peu ici : « par couple » et « alterné » donnent des
-  résultats proches, et le tirage par couple n'apporte rien en mode indépendant.
-
-![Loi jointe vraie et estimée](figures/e6_rho.png)
-
-![ARI des colonnes par variante](figures/e6_ari.png)
-
-**Le piège des cases vides.** En mode joint, une case de $\rho$ qui se vide pendant la chaîne
-reçoit $\rho_{\ell m} = 0$, donc $\log \rho_{\ell m} = -\infty$ : elle n'est plus jamais tirée.
-C'est voulu pour les cases vraiment vides (elles meurent toutes, ≈ 5 par chaîne dans le
-scénario difficile), mais une vraie case peut mourir aussi. Sur 100 chaînes uniques parties
-d'une partition aléatoire (scénario difficile), **11 perdent une vraie case**, quel que soit
-l'échantillonneur ; leur ARI $w^\mu$ tombe à 0,63–0,70 (contre 0,91–0,93 pour les autres). La
-case meurt pendant la chauffe, quand deux groupes de colonnes sont encore mélangés (dès les
-itérations 3 à 5 dans l'exemple examiné). Ces chaînes ont toujours une log-vraisemblance plus
-basse que la meilleure des 5 : aucune n'est gardée, et aucune vraie case n'est perdue dans les
-ajustements finaux. Plusieurs départs sont donc indispensables en mode joint ; un plancher sur
-$\rho$ pendant la chauffe serait un correctif possible (non testé).
-
-Les quatre variantes ont le même coût (≈ 0,7 s par chaîne en (a) difficile au premier passage).
-Les temps enregistrés dans `results/e6/` viennent d'une relance sur une machine plus chargée
-(environ 5 fois plus lente) et ne servent qu'à comparer les variantes entre elles.
-
-### E6 (c) : sélection des tailles et de la structure par ICL
-
-Mêmes 20 jeux que le scénario (a) difficile, mais les tailles ne sont plus fixées : l'ICL les
-choisit dans chacune des trois familles de modèles, puis entre les familles.
-
-- **indépendant** (article) et **joint** : $(G, L_\mu, L_\Sigma) \in \{2, 3, 4\}^3$ ;
-- **LBM classique** (`tied`) : $G \in \{2, 3, 4\}$, $L \in \{2, \dots, 6\}$.
-
-Le LBM est un concurrent sérieux. Avec $L = 4$ groupes de colonnes, il représente exactement les
-4 combinaisons occupées, chacune avec ses propres moyennes et variances. Il lui faut pour cela
-$2 \times 3 \times 4 = 24$ paramètres de blocs, contre $3 \times (3 + 3) = 18$ pour le modèle
-joint.
-
-Pour comparer les colonnes entre familles, on utilise l'**ARI des colonnes combinées** : la
-partition par couple $(w^\mu_j, w^\Sigma_j)$, ou $w_j$ pour le LBM, comparée à la vraie partition
-en 4 combinaisons. Les trois familles estiment toutes cette partition.
-
-| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI μ | ARI colonnes combinées | meilleur ICL |
-|---|---|---|---|---|---|
-| indépendant (article) | (3, 2, 3) sur 17 jeux, (3, 3, 3) sur 3 | −111 | 0.555 | 0.899 | 0 / 20 |
-| joint | **(3, 3, 3) sur 20 jeux** (les vraies) | 0 | **0.949** | **0.954** | **20 / 20** |
-| LBM classique | **G = 3, L = 4 sur 20 jeux** | −12,7 | (0.783) | **0.957** | 0 / 20 |
-
-- **Le modèle joint retrouve les vraies tailles sur les 20 jeux et a toujours le meilleur ICL.**
-  Le résultat de E6 (a) tient donc sans connaître les tailles.
-- **Le modèle de l'article choisit presque toujours $L_\mu = 2$ au lieu de 3** : il fusionne deux
-  groupes de moyennes. C'est une façon de limiter les dégâts. Aux vraies tailles, il placerait les
-  colonnes dans 6,8 combinaisons en moyenne au lieu de 4 (ARI combinées 0,82). Avec
-  $L_\mu = 2$, il n'en utilise plus que 5,2 (ARI combinées 0,90). Mais la partition par
-  moyennes est perdue (ARI μ 0,56), et son ICL reste inférieur de 111 à celui du joint.
-- **Le LBM retrouve aussi bien les colonnes que le modèle joint** (ARI combinées 0,957 contre
-  0,954), et l'ICL choisit toujours le bon $L = 4$. Le joint l'emporte par sa **parcimonie**.
-  Le LBM a 6 paramètres de blocs de plus, ce qui lui vaut une pénalité plus forte de 16,5. Il
-  ne regagne que 3,8 de log-vraisemblance complétée en moyenne. Le joint a donc un ICL
-  supérieur sur les 20 jeux (de 7 à 15 points, 12,7 en moyenne). Le joint est aussi plus **lisible** : il dit quels groupes de colonnes partagent leurs
-  moyennes et lesquels partagent leurs variances, ce que le LBM ne dit pas.
-- L'ARI μ du LBM (entre parenthèses) n'est pas une erreur du LBM. Le LBM a 4 groupes de colonnes
-  quand la vraie partition par moyennes en a 3, donc même une partition parfaite en 4
-  combinaisons donne un ARI μ < 1.
-- Les lignes sont retrouvées par tous les modèles choisis (ARI lignes 0,998).
-
-En résumé, sur ce scénario, la loi jointe apporte deux choses. Face au modèle de l'article, elle
-retrouve les bonnes partitions et les bonnes tailles. Face au LBM, elle retrouve les mêmes
-colonnes avec moins de paramètres et une structure interprétable.
-
-![Sélection par ICL dans chaque famille](figures/e6c_selection.png)
-
-**Contrôle : quand l'indépendance est vraie.** Même sélection sur les 20 jeux du scénario (b)
-(Sim. 1). Les vraies tailles y sont (3, 2, 3) et les 6 combinaisons sont occupées, ce qui
-correspond à un LBM à $L = 6$. La grille du LBM va ici jusqu'à $L = 8$.
-
-| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI lignes, μ, Σ, combinées | meilleur ICL |
-|---|---|---|---|---|
-| indépendant (article) | **(3, 2, 3) sur 20 jeux** | **+2,9** | 1 | **18 / 20** |
-| joint | (3, 2, 3) sur 20 jeux | 0 | 1 | 2 / 20 |
-| LBM classique | G = 3, L = 6 sur 20 jeux | −111 | 1 (combinées) | 0 / 20 |
-
-- **L'ICL choisit le modèle de l'article sur 18 jeux sur 20.** Les trois familles trouvent les
-  vraies tailles et des partitions parfaites. Ce sont les paramètres en trop qui départagent les
-  modèles. Le joint a 2 paramètres de proportions de plus et perd 2,9 points en moyenne, comme
-  en E6 (b). Le LBM, qui a besoin de 6 groupes de colonnes avec chacun sa moyenne et sa
-  variance, a 23 paramètres de plus et perd 111 points.
-- La sélection par ICL ne pousse donc pas vers la loi jointe quand elle est inutile. Avec le
-  scénario (a), cela forme un contrôle dans les deux sens : l'ICL choisit le joint quand la loi
-  est creuse et le modèle de l'article quand l'indépendance est vraie. Sur 2 jeux sur 20, il se
-  trompe en faveur du joint, mais les partitions restent parfaites.
-
-![Sélection par ICL, indépendance vraie](figures/e6c_selection_b_indep.png)
-
-Tableaux complets, y compris chaque famille aux vraies tailles : `results/e6c/table.md` et
-`results/e6c_b_indep/table.md` ; tous les ajustements de la grille : `all_fits.csv` dans les
-mêmes dossiers. Calcul : 5 chaînes par modèle, 69 modèles par jeu en (a) et 75 en (b), environ
-4 min 30 s pour les 20 jeux de chaque scénario avec 11 processus.
-
-### E6 (e) : à partir de quelle dépendance la loi jointe vaut-elle la peine ?
-
-Scénario (a) difficile, mais la loi de $(w^\mu_j, w^\Sigma_j)$ va progressivement de
-l'indépendance à la loi creuse de E6, à marges fixées :
-$\rho_t = (1 - t)\,\rho^\mu \otimes \rho^\Sigma + t\,\rho_{\text{creuse}}$. On mesure la dépendance
-par l'information mutuelle $I(w^\mu; w^\Sigma)$ de $\rho_t$. Les tailles sont fixées aux vraies
-valeurs (3, 3, 3), et on ajuste sur chaque jeu le modèle de l'article et le modèle joint. 10
-niveaux de $t$, 20 jeux par niveau.
-
-| t | I (nats) | ICL joint − ICL article | jeux où l'ICL préfère le joint | ARI μ article | ARI μ joint |
-|---|---|---|---|---|---|
-| 0 | 0 | −9,7 | 0 / 20 | 0.779 | 0.781 |
-| 0,2 | 0,027 | −5,0 | 2 / 20 | 0.779 | 0.780 |
-| 0,3 | 0,060 | +0,6 | 9 / 20 | 0.750 | 0.755 |
-| 0,4 | 0,107 | +10,4 | 19 / 20 | 0.752 | 0.771 |
-| 0,6 | 0,241 | +31,9 | 20 / 20 | 0.720 | 0.787 |
-| 0,75 | 0,386 | +55,7 | 20 / 20 | 0.719 | 0.828 |
-| 1 | 0,802 | +120,3 | 20 / 20 | 0.693 | 0.958 |
-
-- **L'ICL bascule vers le joint dès une dépendance faible, et la règle est prévisible.** À
-  partitions égales, le joint gagne environ $p \cdot I$ de log-vraisemblance complétée, et ses 4
-  paramètres de proportions en plus coûtent $\frac{(L_\mu - 1)(L_\Sigma - 1)}{2} \log p = 2 \log p
-  \approx 10{,}6$. Il est donc préféré quand $I > 2 \log p / p \approx 0{,}053$ nat. On observe
-  la bascule entre $t = 0{,}2$ et $t = 0{,}4$, autour de $I \approx 0{,}06$ (9 jeux sur 20).
-  Cette règle dépend de $p$ : plus il y a de colonnes, plus une faible dépendance suffit.
-- **Le gain en partitions vient plus tard que le gain en ICL.** L'ARI μ du joint ne se détache
-  qu'à partir de $t \approx 0{,}5$. Entre $t = 0{,}3$ et $0{,}5$, l'ICL préfère déjà le joint
-  pour sa meilleure description de la loi de $(w^\mu, w^\Sigma)$, avant tout gain sur les
-  partitions.
-- **Le modèle de l'article se dégrade quand la dépendance augmente** (ARI μ de 0,78 à 0,69), alors
-  que les marges et les paramètres de blocs ne changent pas : c'est l'effet de la mauvaise
-  spécification. Le joint fait l'inverse (0,78 à 0,96), parce que $w^\Sigma$ l'informe de plus
-  en plus sur $w^\mu$.
-- Quand l'indépendance est vraie ($t = 0$), les deux modèles donnent les mêmes partitions, et
-  le joint ne perd que sa pénalité (−9,7).
-
-![ICL et ARI selon l'intensité de la dépendance](figures/e6e_dependence.png)
-
-Tableau complet (tous les niveaux, ARI Σ et lignes) : `results/e6e/table.md`. Calcul : 40 s
-avec 11 processus.
-
-### E5 : Fashion-MNIST, reproduction de la Table 7
+#### E5 : Fashion-MNIST, reproduction de la Table 7
 
 Protocole de l'article (section 5.1) : 500 t-shirts (classe 0) et 500 sandales (classe 5) tirés
 au hasard parmi les images d'entraînement, soit une matrice $1000 \times 784$ ; un bruit
@@ -563,7 +265,311 @@ Tableau complet (deux échelles, intensité des sandales mal classées) :
 `results/e5/diagnostic.md`, produit par `python experiments/e5_diagnostic.py` (environ 15 min
 avec 11 processus).
 
-### E6 (d) : la loi jointe sur Fashion-MNIST
+### Critique de l'algorithme
+
+#### E1 bis : étape M de l'article contre ECM
+
+L'étape M de l'article estime $\mu_{g\ell_\mu}$ par la moyenne simple du super-bloc, alors que
+les colonnes de ce super-bloc n'ont pas toutes la même variance : le vrai maximiseur est la
+moyenne pondérée par $1/\sigma^2$ (`m_rule="ecm"`). Mêmes données et mêmes graines pour les
+deux règles ; le 3ᵉ scénario reprend Sim. 1 avec des variances très contrastées dans chaque
+groupe de lignes ($\sigma^2_{1\cdot} = (0{,}1;\ 1;\ 4)$, rapport jusqu'à 40), sur 20 jeux.
+
+| Scénario | Δμ article | Δμ ECM | gain de log-vrais. complétée (ECM − article) | jeux où ECM l'emporte |
+|---|---|---|---|---|
+| Sim. 1 | 0.042 (0.014) | 0.034 (0.014) | 1.4 (1.5) | 50 / 50 |
+| Sim. 2 | 0.084 (0.023) | 0.082 (0.023) | 0.23 (0.15) | 50 / 50 |
+| Sim. 1, variances contrastées | 0.060 (0.021) | 0.027 (0.0092) | 18.7 (10.5) | 20 / 20 |
+
+- ECM donne toujours une log-vraisemblance complétée plus haute (c'est garanti par construction)
+  et une erreur sur $\mu$ plus faible : de 20 % en Sim. 1, de 55 % quand les variances sont
+  contrastées. $\Delta\sigma^2$ ne change pas.
+- **Sur ces trois scénarios, les partitions sont identiques** (ARI = 1 partout, et ARI colonnes Σ
+  = 0,957 contre 0,958 en Sim. 2). Mais ces jeux sont faciles : l'erreur sur $\mu$ (≈ 0,01 par
+  coefficient) est minuscule devant l'écart entre groupes (≈ 1).
+
+![Gain d'ECM sur l'estimation de μ](figures/e1bis_gain.png)
+
+**Et quand le co-clustering est difficile ?** On reprend le scénario contrasté en multipliant les
+moyennes par $c$ (de 1 à 0,02), pour $n = 1000$ et $n = 200$, 20 jeux par niveau. Pour un jeu
+donné, les partitions et le bruit sont les mêmes à tous les niveaux : seules les moyennes se
+rapprochent.
+
+- L'erreur relative sur $\mu$ est **2 à 4 fois plus faible avec ECM à tous les niveaux**.
+- Tant que les partitions sont bien retrouvées, les deux règles donnent les mêmes partitions. Un
+  écart n'apparaît que lorsque le co-clustering est déjà dégradé, et il reste faible :
+  ARI lignes 0,845 contre 0,820 et ARI $w^\mu$ 0,17 contre 0,05 pour $n = 200$, $c = 0{,}02$
+  (ECM meilleur sur 15 jeux sur 20, moins bon sur 3). Pour $n = 1000$, l'écart reste
+  négligeable même au niveau le plus dur.
+- Les variances, elles, suffisent toujours à retrouver $w^\Sigma$ (ARI = 1 partout), et elles
+  portent une bonne partie de l'information sur les lignes, ce qui borne l'ARI lignes
+  vers 0,83.
+
+![ECM et étape M de l'article quand les moyennes se rapprochent](figures/e1bis_difficulte.png)
+
+**Et si les variances ne séparent pas les lignes ?** Même expérience avec les mêmes variances
+$(0{,}1;\ 1;\ 4)$ pour les trois groupes de lignes : les lignes ne se distinguent plus que par
+leurs moyennes, et l'estimation de $\mu$ pèse directement sur $z$. L'écart devient net dans la
+zone de transition :
+
+| n | c | ARI lignes article | ARI lignes ECM | jeux où ECM est meilleur / pire |
+|---|---|---|---|---|
+| 200 | 0,2 | 0,728 | **0,871** | 14 / 5 |
+| 1000 | 0,1 | 0,397 | **0,435** | 17 / 3 |
+| 1000 | 0,05 | 0,051 | **0,135** | 19 / 1 |
+
+- Pour $n = 200$, $c = 0{,}2$, l'étape M de l'article fait échouer 8 jeux sur 20 (ARI lignes
+  entre 0,46 et 0,74), alors qu'ECM reste entre 0,82 et 0,94 sur tous les jeux. Une moyenne
+  simple, dominée par les colonnes de grande variance, estime mal $\mu$ ; le tirage de $z$, qui
+  dépend de $\hat\mu$, s'en trouve dégradé, et la chaîne s'enlise dans une mauvaise partition.
+- Loin de la transition, rien ne change : quand le signal est fort, les deux règles retrouvent
+  tout ; quand il est trop faible, aucune ne retrouve rien.
+- **Conclusion** : l'étape M de l'article est sous-optimale pour estimer $\mu$ dans tous les cas,
+  et elle peut aussi coûter des partitions quand les lignes ne sont séparées que par les moyennes
+  et que le signal est proche du seuil de détection.
+
+![ECM et étape M de l'article, variances identiques entre groupes de lignes](figures/e1bis_difficulte_egales.png)
+
+- Coût : environ +10 % de temps par chaîne (5 cycles ECM par étape M).
+
+#### E8 : sensibilité au départ (l'article ne décrit pas l'initialisation)
+
+Mêmes données que E2 (Simulation 2, 10 premiers jeux), chaînes uniques de 20 + 100 + 20
+itérations (étape M de l'article). Par jeu : 30 départs aléatoires, 10 départs k-means (défaut
+du dépôt : $w^\Sigma$ par k-means sur les profils de log-variances intra-groupe) et 10 départs
+k-means où $w^\Sigma$ vient de la variance brute de chaque colonne. Une chaîne « atteint le
+meilleur maximum » si sa log-vraisemblance complétée finale est à moins de 10 de la meilleure
+chaîne du jeu. Les chaînes réussies en sont à 3,2 au plus, les ratées à 83 au moins.
+
+| Départ | chaînes au meilleur maximum | écart si ratée (médiane) | ARI départ lignes / μ / Σ | chaînes figées |
+|---|---|---|---|---|
+| aléatoire | 252 / 300 (84 %) | 1 828 | 0,00 / 0,00 / 0,00 | 21 / 300 |
+| k-means, profils intra-groupe | 92 / 100 (92 %) | 7 036 | 0,82 / 0,74 / 0,65 | 0 / 100 |
+| k-means, variance brute | 95 / 100 (95 %) | 5 101 | 0,88 / 0,82 / 0,03 | 0 / 100 |
+
+![Sensibilité au départ, Simulation 2](figures/e8_init.png)
+
+- **Une chaîne seule ne suffit pas**, quel que soit le départ : 5 à 16 % des chaînes finissent
+  dans un maximum local, à des centaines ou des milliers d'unités de log-vraisemblance. Avec
+  5 chaînes (une k-means, quatre aléatoires, réglage de E1–E3), la probabilité de tout rater
+  est de l'ordre de $0{,}08 \times 0{,}16^4 \approx 5 \cdot 10^{-5}$. Cela explique que E2
+  retrouve les partitions sur ses 50 jeux, alors que l'article a des jeux ratés.
+- **Pour k-means, tout se joue sur les lignes.** Toutes les chaînes k-means ratées partent
+  d'une partition des lignes où k-means a fusionné deux groupes (ARI de départ ≤ 0,5). Sur
+  ces départs, 13 sur 17 échouent ; avec un ARI de départ > 0,5, les 183 chaînes réussissent.
+  k-means ne voit que les moyennes, alors que les groupes de lignes de la Sim. 2 diffèrent
+  aussi par leurs variances.
+- **La partition de départ des colonnes ne compte pas.** Partie de $w^\Sigma$ à ARI 0,03
+  (variance brute), la chaîne le reconstruit en quelques itérations et finit aussi bien que
+  partie des profils (panneau central). L'intuition du plan, selon laquelle il faudrait de
+  bons profils de variances pour initialiser, est donc fausse pour le résultat final.
+- **Les départs aléatoires ratent de trois façons** : $w^\mu$ avec deux groupes fusionnés
+  (ARI ≈ 0,44, écart ≈ 1 300), lignes fausses (ARI ≈ 0,54, écart ≈ 1 800), ou **chaîne figée
+  par le garde-fou des groupes vides** (21 chaînes sur 300). Dans ce dernier cas, après le
+  premier balayage, un groupe de lignes de quelques individus « veut » se vider. Tous les
+  tirages de $z$ sont alors rejetés (≈ 1 309 sur ≈ 1 320) et $z$ ne bouge plus de toute la
+  chaîne ($\hat\pi$ reste à (0,295 ; 0,65 ; 0,055)), tandis que les colonnes continuent
+  d'évoluer. Au vote final, sans garde-fou, le groupe se vide tout de même : la partition
+  rendue n'a que 2 groupes de lignes. L'article ne dit pas comment il traite les groupes
+  vides. Notre garde-fou ne sauve pas ces chaînes, il les fige : c'est un argument de plus
+  pour lancer plusieurs départs.
+- Une chaîne bloquée peut s'échapper tard (panneau de droite : une chaîne k-means rejoint le
+  bon maximum à l'itération ≈ 102). Une chauffe de 20 itérations ne garantit donc pas que
+  les 100 itérations moyennées dans $\hat\theta$ appartiennent au même régime : il faut
+  regarder les traces, ce que l'article ne fait que pour une chaîne (Fig. 1).
+
+Tableau complet et chaînes : `results/e8/` (`--sim sim1` pour la Simulation 1).
+
+### Extension : la loi jointe de $(w^\mu_j, w^\Sigma_j)$
+
+#### E6 (a, b) : loi jointe de $(w^\mu_j, w^\Sigma_j)$ contre indépendance
+
+L'article suppose $w^\mu$ et $w^\Sigma$ indépendants : $P(w^\mu_j = \ell, w^\Sigma_j = m) =
+\rho^\mu_\ell\,\rho^\Sigma_m$. Le mode `joint` remplace ce produit par une table libre
+$\rho_{\ell m}$ ($L_\mu L_\Sigma - 1$ paramètres au lieu de $L_\mu + L_\Sigma - 2$). Quatre
+variantes par jeu (mode × échantillonneur des colonnes), même graine pour les quatre, étape M
+ECM, 5 chaînes, 20 jeux par scénario. $G = 3$ ; (a) : $L_\mu = L_\Sigma = 3$, loi jointe creuse
+(4 cases occupées sur 9) ; (b) : Sim. 1, où l'indépendance est vraie.
+
+**Portée de cette expérience.** Les tailles $(G, L_\mu, L_\Sigma)$ sont **fixées aux vraies
+valeurs** du scénario : il n'y a pas de sélection de modèle sur les tailles. L'ICL ne sert ici
+qu'à comparer deux structures (indépendante ou jointe) à tailles connues. La sélection conjointe
+des tailles et de la structure est traitée en
+[E6 (c)](#e6-c--sélection-des-tailles-et-de-la-structure-par-icl), les données réelles dans la
+[suite](#suite--la-loi-jointe-face-au-modèle-de-larticle).
+
+| Scénario | Variante | ICL − ICL article | ARI μ | ARI Σ |
+|---|---|---|---|---|
+| (a) difficile, n = 100, p = 200, moyennes / 2 | indépendant, alterné (article) | 0 | 0.687 | 0.935 |
+| | indépendant, par couple | +0,6 | 0.680 | 0.933 |
+| | joint, par couple | **+121** | **0.950** | **0.963** |
+| | joint, alterné | +119 | 0.937 | 0.956 |
+| (a) facile, n = 500, p = 300 | indépendant (les deux) | 0 | 1 | 1 |
+| | joint (les deux) | **+229** | 1 | 1 |
+| (b) indépendance vraie (Sim. 1) | indépendant (les deux) | 0 | 1 | 1 |
+| | joint (les deux) | −2,9 | 1 | 1 |
+
+Jeux où l'ICL préfère le mode joint (l'un ou l'autre échantillonneur) au mode indépendant :
+**20 / 20** en (a) difficile, **20 / 20** en (a) facile, **2 / 20** en (b). Le tableau complet
+(`results/e6/table.md`) compte aussi les victoires par variante ; les deux échantillonneurs
+aboutissent souvent à la même partition, et les égalités y sont attribuées à la première
+variante listée : ces décomptes ne départagent donc pas les échantillonneurs.
+
+- **Quand la loi jointe est creuse, le mode joint retrouve mieux les colonnes** : ARI $w^\mu$
+  0,95 contre 0,69, et l'ICL le préfère sur les 20 jeux. L'explication : en mode indépendant,
+  le tirage de $w^\mu_j$ ignore $w^\Sigma_j$ ; avec la loi jointe, $P(w^\mu_j \mid w^\Sigma_j)$
+  est presque déterministe, et la partition par variances, bien retrouvée, transmet son
+  information à la partition par moyennes. Le modèle indépendant, lui, répartit les colonnes
+  sur 6,8 combinaisons $(\ell_\mu, \ell_\Sigma)$ en moyenne, alors que seules 4 existent. Les
+  lignes sont retrouvées dans tous les cas.
+- **Quand les partitions sont faciles**, toutes les variantes les retrouvent, mais seul l'ICL
+  distingue les modèles (+229 pour le joint sur les 20 jeux). À partitions égales, le gain de
+  log-vraisemblance complétée vient du seul terme $\sum_j \log \rho(w^\mu_j, w^\Sigma_j)$ : il
+  vaut environ $p$ fois l'information mutuelle entre $w^\mu$ et $w^\Sigma$, soit
+  $300 \times 0{,}80 \approx 241$, contre 240,6 observé. La pénalité des 4 paramètres en plus
+  ($2 \log p \approx 11$) en retranche peu.
+- **Quand l'indépendance est vraie**, le joint ne fait pas mieux et son ICL est plus bas de 2,9
+  en moyenne (2 paramètres de plus, pénalité de $\log p \approx 4{,}6$). L'ICL choisit tout de
+  même le joint sur 2 jeux sur 20.
+- L'échantillonneur des colonnes compte peu ici : « par couple » et « alterné » donnent des
+  résultats proches, et le tirage par couple n'apporte rien en mode indépendant.
+
+![Loi jointe vraie et estimée](figures/e6_rho.png)
+
+![ARI des colonnes par variante](figures/e6_ari.png)
+
+**Le piège des cases vides.** En mode joint, une case de $\rho$ qui se vide pendant la chaîne
+reçoit $\rho_{\ell m} = 0$, donc $\log \rho_{\ell m} = -\infty$ : elle n'est plus jamais tirée.
+C'est voulu pour les cases vraiment vides (elles meurent toutes, ≈ 5 par chaîne dans le
+scénario difficile), mais une vraie case peut mourir aussi. Sur 100 chaînes uniques parties
+d'une partition aléatoire (scénario difficile), **11 perdent une vraie case**, quel que soit
+l'échantillonneur ; leur ARI $w^\mu$ tombe à 0,63–0,70 (contre 0,91–0,93 pour les autres). La
+case meurt pendant la chauffe, quand deux groupes de colonnes sont encore mélangés (dès les
+itérations 3 à 5 dans l'exemple examiné). Ces chaînes ont toujours une log-vraisemblance plus
+basse que la meilleure des 5 : aucune n'est gardée, et aucune vraie case n'est perdue dans les
+ajustements finaux. Plusieurs départs sont donc indispensables en mode joint ; un plancher sur
+$\rho$ pendant la chauffe serait un correctif possible (non testé).
+
+Les quatre variantes ont le même coût (≈ 0,7 s par chaîne en (a) difficile au premier passage).
+Les temps enregistrés dans `results/e6/` viennent d'une relance sur une machine plus chargée
+(environ 5 fois plus lente) et ne servent qu'à comparer les variantes entre elles.
+
+#### E6 (c) : sélection des tailles et de la structure par ICL
+
+Mêmes 20 jeux que le scénario (a) difficile, mais les tailles ne sont plus fixées : l'ICL les
+choisit dans chacune des trois familles de modèles, puis entre les familles.
+
+- **indépendant** (article) et **joint** : $(G, L_\mu, L_\Sigma) \in \{2, 3, 4\}^3$ ;
+- **LBM classique** (`tied`) : $G \in \{2, 3, 4\}$, $L \in \{2, \dots, 6\}$.
+
+Le LBM est un concurrent sérieux. Avec $L = 4$ groupes de colonnes, il représente exactement les
+4 combinaisons occupées, chacune avec ses propres moyennes et variances. Il lui faut pour cela
+$2 \times 3 \times 4 = 24$ paramètres de blocs, contre $3 \times (3 + 3) = 18$ pour le modèle
+joint.
+
+Pour comparer les colonnes entre familles, on utilise l'**ARI des colonnes combinées** : la
+partition par couple $(w^\mu_j, w^\Sigma_j)$, ou $w_j$ pour le LBM, comparée à la vraie partition
+en 4 combinaisons. Les trois familles estiment toutes cette partition.
+
+| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI μ | ARI colonnes combinées | meilleur ICL |
+|---|---|---|---|---|---|
+| indépendant (article) | (3, 2, 3) sur 17 jeux, (3, 3, 3) sur 3 | −111 | 0.555 | 0.899 | 0 / 20 |
+| joint | **(3, 3, 3) sur 20 jeux** (les vraies) | 0 | **0.949** | **0.954** | **20 / 20** |
+| LBM classique | **G = 3, L = 4 sur 20 jeux** | −12,7 | (0.783) | **0.957** | 0 / 20 |
+
+- **Le modèle joint retrouve les vraies tailles sur les 20 jeux et a toujours le meilleur ICL.**
+  Le résultat de E6 (a) tient donc sans connaître les tailles.
+- **Le modèle de l'article choisit presque toujours $L_\mu = 2$ au lieu de 3** : il fusionne deux
+  groupes de moyennes. C'est une façon de limiter les dégâts. Aux vraies tailles, il placerait les
+  colonnes dans 6,8 combinaisons en moyenne au lieu de 4 (ARI combinées 0,82). Avec
+  $L_\mu = 2$, il n'en utilise plus que 5,2 (ARI combinées 0,90). Mais la partition par
+  moyennes est perdue (ARI μ 0,56), et son ICL reste inférieur de 111 à celui du joint.
+- **Le LBM retrouve aussi bien les colonnes que le modèle joint** (ARI combinées 0,957 contre
+  0,954), et l'ICL choisit toujours le bon $L = 4$. Le joint l'emporte par sa **parcimonie**.
+  Le LBM a 6 paramètres de blocs de plus, ce qui lui vaut une pénalité plus forte de 16,5. Il
+  ne regagne que 3,8 de log-vraisemblance complétée en moyenne. Le joint a donc un ICL
+  supérieur sur les 20 jeux (de 7 à 15 points, 12,7 en moyenne). Le joint est aussi plus **lisible** : il dit quels groupes de colonnes partagent leurs
+  moyennes et lesquels partagent leurs variances, ce que le LBM ne dit pas.
+- L'ARI μ du LBM (entre parenthèses) n'est pas une erreur du LBM. Le LBM a 4 groupes de colonnes
+  quand la vraie partition par moyennes en a 3, donc même une partition parfaite en 4
+  combinaisons donne un ARI μ < 1.
+- Les lignes sont retrouvées par tous les modèles choisis (ARI lignes 0,998).
+
+En résumé, sur ce scénario, la loi jointe apporte deux choses. Face au modèle de l'article, elle
+retrouve les bonnes partitions et les bonnes tailles. Face au LBM, elle retrouve les mêmes
+colonnes avec moins de paramètres et une structure interprétable.
+
+![Sélection par ICL dans chaque famille](figures/e6c_selection.png)
+
+**Contrôle : quand l'indépendance est vraie.** Même sélection sur les 20 jeux du scénario (b)
+(Sim. 1). Les vraies tailles y sont (3, 2, 3) et les 6 combinaisons sont occupées, ce qui
+correspond à un LBM à $L = 6$. La grille du LBM va ici jusqu'à $L = 8$.
+
+| Famille | tailles choisies par l'ICL | ICL − ICL joint | ARI lignes, μ, Σ, combinées | meilleur ICL |
+|---|---|---|---|---|
+| indépendant (article) | **(3, 2, 3) sur 20 jeux** | **+2,9** | 1 | **18 / 20** |
+| joint | (3, 2, 3) sur 20 jeux | 0 | 1 | 2 / 20 |
+| LBM classique | G = 3, L = 6 sur 20 jeux | −111 | 1 (combinées) | 0 / 20 |
+
+- **L'ICL choisit le modèle de l'article sur 18 jeux sur 20.** Les trois familles trouvent les
+  vraies tailles et des partitions parfaites. Ce sont les paramètres en trop qui départagent les
+  modèles. Le joint a 2 paramètres de proportions de plus et perd 2,9 points en moyenne, comme
+  en E6 (b). Le LBM, qui a besoin de 6 groupes de colonnes avec chacun sa moyenne et sa
+  variance, a 23 paramètres de plus et perd 111 points.
+- La sélection par ICL ne pousse donc pas vers la loi jointe quand elle est inutile. Avec le
+  scénario (a), cela forme un contrôle dans les deux sens : l'ICL choisit le joint quand la loi
+  est creuse et le modèle de l'article quand l'indépendance est vraie. Sur 2 jeux sur 20, il se
+  trompe en faveur du joint, mais les partitions restent parfaites.
+
+![Sélection par ICL, indépendance vraie](figures/e6c_selection_b_indep.png)
+
+Tableaux complets, y compris chaque famille aux vraies tailles : `results/e6c/table.md` et
+`results/e6c_b_indep/table.md` ; tous les ajustements de la grille : `all_fits.csv` dans les
+mêmes dossiers. Calcul : 5 chaînes par modèle, 69 modèles par jeu en (a) et 75 en (b), environ
+4 min 30 s pour les 20 jeux de chaque scénario avec 11 processus.
+
+#### E6 (e) : à partir de quelle dépendance la loi jointe vaut-elle la peine ?
+
+Scénario (a) difficile, mais la loi de $(w^\mu_j, w^\Sigma_j)$ va progressivement de
+l'indépendance à la loi creuse de E6, à marges fixées :
+$\rho_t = (1 - t)\,\rho^\mu \otimes \rho^\Sigma + t\,\rho_{\text{creuse}}$. On mesure la dépendance
+par l'information mutuelle $I(w^\mu; w^\Sigma)$ de $\rho_t$. Les tailles sont fixées aux vraies
+valeurs (3, 3, 3), et on ajuste sur chaque jeu le modèle de l'article et le modèle joint. 10
+niveaux de $t$, 20 jeux par niveau.
+
+| t | I (nats) | ICL joint − ICL article | jeux où l'ICL préfère le joint | ARI μ article | ARI μ joint |
+|---|---|---|---|---|---|
+| 0 | 0 | −9,7 | 0 / 20 | 0.779 | 0.781 |
+| 0,2 | 0,027 | −5,0 | 2 / 20 | 0.779 | 0.780 |
+| 0,3 | 0,060 | +0,6 | 9 / 20 | 0.750 | 0.755 |
+| 0,4 | 0,107 | +10,4 | 19 / 20 | 0.752 | 0.771 |
+| 0,6 | 0,241 | +31,9 | 20 / 20 | 0.720 | 0.787 |
+| 0,75 | 0,386 | +55,7 | 20 / 20 | 0.719 | 0.828 |
+| 1 | 0,802 | +120,3 | 20 / 20 | 0.693 | 0.958 |
+
+- **L'ICL bascule vers le joint dès une dépendance faible, et la règle est prévisible.** À
+  partitions égales, le joint gagne environ $p \cdot I$ de log-vraisemblance complétée, et ses 4
+  paramètres de proportions en plus coûtent $\frac{(L_\mu - 1)(L_\Sigma - 1)}{2} \log p = 2 \log p
+  \approx 10{,}6$. Il est donc préféré quand $I > 2 \log p / p \approx 0{,}053$ nat. On observe
+  la bascule entre $t = 0{,}2$ et $t = 0{,}4$, autour de $I \approx 0{,}06$ (9 jeux sur 20).
+  Cette règle dépend de $p$ : plus il y a de colonnes, plus une faible dépendance suffit.
+- **Le gain en partitions vient plus tard que le gain en ICL.** L'ARI μ du joint ne se détache
+  qu'à partir de $t \approx 0{,}5$. Entre $t = 0{,}3$ et $0{,}5$, l'ICL préfère déjà le joint
+  pour sa meilleure description de la loi de $(w^\mu, w^\Sigma)$, avant tout gain sur les
+  partitions.
+- **Le modèle de l'article se dégrade quand la dépendance augmente** (ARI μ de 0,78 à 0,69), alors
+  que les marges et les paramètres de blocs ne changent pas : c'est l'effet de la mauvaise
+  spécification. Le joint fait l'inverse (0,78 à 0,96), parce que $w^\Sigma$ l'informe de plus
+  en plus sur $w^\mu$.
+- Quand l'indépendance est vraie ($t = 0$), les deux modèles donnent les mêmes partitions, et
+  le joint ne perd que sa pénalité (−9,7).
+
+![ICL et ARI selon l'intensité de la dépendance](figures/e6e_dependence.png)
+
+Tableau complet (tous les niveaux, ARI Σ et lignes) : `results/e6e/table.md`. Calcul : 40 s
+avec 11 processus.
+
+#### E6 (d) : la loi jointe sur Fashion-MNIST
 
 Mêmes sous-échantillons et même grille, avec un troisième modèle : la loi jointe de
 $(w^\mu_j, w^\Sigma_j)$. Il n'y a pas de vrai modèle : on regarde quelle structure l'ICL préfère
@@ -605,7 +611,7 @@ Tableaux complets : `results/e5/table.md` ; tous les ajustements de la grille :
 `results/e5/all_fits.csv`. Calcul : 36 modèles par famille et par sous-échantillon (72 pour le
 joint, qui réajuste le modèle de l'article pour ses départs), environ 65 min avec 11 processus.
 
-### Suite : la loi jointe face au modèle de l'article
+#### Suite : la loi jointe face au modèle de l'article
 
 E6 (a–e) compare la loi jointe au modèle de l'article sur données simulées, puis sur
 Fashion-MNIST. Il reste, si le temps le permet :
@@ -626,7 +632,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E1 bis | `python experiments/e1_sim1.py --m-rule ecm --no-figures`, idem `e2_sim2.py`, puis `python experiments/e1bis_compare.py` | `results/e1bis/table.md`, `figures/e1bis_*` (+ `results/e1_ecm/`, `results/e2_ecm/`) | — (correction de l'étape M) | fait |
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
 | E3 | `python experiments/e3_sim3_selection.py` (10 jeux ; `--n-datasets 50` pour le protocole complet) | `results/e3/table.md`, `figures/e3_icl_gap.*` | Table 5 (Table 6, glouton : non fait) | fait (réduit) |
-| E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
+| E4 | pas de script : couvert par E5 (Fashion-MNIST) et E6 (c) (données simulées), qui comparent le modèle de l'article au LBM | — | — | abandonné |
 | E5 | `python experiments/e5_fashion_mnist.py`, puis `python experiments/e5_diagnostic.py` | `results/e5/table.md`, `results/e5/diagnostic.md`, `figures/e5_column_clusters.*` | Table 7 | fait |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
 | E6 (c) | `python experiments/e6c_selection.py`, puis idem avec `--scenario b_indep` | `results/e6c/table.md`, `results/e6c_b_indep/table.md`, `figures/e6c_selection*` | — (extension) | fait |
