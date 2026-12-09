@@ -356,19 +356,136 @@ Tableaux complets, y compris chaque famille aux vraies tailles : `results/e6c/ta
 mêmes dossiers. Calcul : 5 chaînes par modèle, 69 modèles par jeu en (a) et 75 en (b), environ
 4 min 30 s pour les 20 jeux de chaque scénario avec 11 processus.
 
+### E6 (e) : à partir de quelle dépendance la loi jointe vaut-elle la peine ?
+
+Scénario (a) difficile, mais la loi de $(w^\mu_j, w^\Sigma_j)$ va progressivement de
+l'indépendance à la loi creuse de E6, à marges fixées :
+$\rho_t = (1 - t)\,\rho^\mu \otimes \rho^\Sigma + t\,\rho_{\text{creuse}}$. On mesure la dépendance
+par l'information mutuelle $I(w^\mu; w^\Sigma)$ de $\rho_t$. Les tailles sont fixées aux vraies
+valeurs (3, 3, 3), et on ajuste sur chaque jeu le modèle de l'article et le modèle joint. 10
+niveaux de $t$, 20 jeux par niveau.
+
+| t | I (nats) | ICL joint − ICL article | jeux où l'ICL préfère le joint | ARI μ article | ARI μ joint |
+|---|---|---|---|---|---|
+| 0 | 0 | −9,7 | 0 / 20 | 0.779 | 0.781 |
+| 0,2 | 0,027 | −5,0 | 2 / 20 | 0.779 | 0.780 |
+| 0,3 | 0,060 | +0,6 | 9 / 20 | 0.750 | 0.755 |
+| 0,4 | 0,107 | +10,4 | 19 / 20 | 0.752 | 0.771 |
+| 0,6 | 0,241 | +31,9 | 20 / 20 | 0.720 | 0.787 |
+| 0,75 | 0,386 | +55,7 | 20 / 20 | 0.719 | 0.828 |
+| 1 | 0,802 | +120,3 | 20 / 20 | 0.693 | 0.958 |
+
+- **L'ICL bascule vers le joint dès une dépendance faible, et la règle est prévisible.** À
+  partitions égales, le joint gagne environ $p \cdot I$ de log-vraisemblance complétée, et ses 4
+  paramètres de proportions en plus coûtent $\frac{(L_\mu - 1)(L_\Sigma - 1)}{2} \log p = 2 \log p
+  \approx 10{,}6$. Il est donc préféré quand $I > 2 \log p / p \approx 0{,}053$ nat. On observe
+  la bascule entre $t = 0{,}2$ et $t = 0{,}4$, autour de $I \approx 0{,}06$ (9 jeux sur 20).
+  Cette règle dépend de $p$ : plus il y a de colonnes, plus une faible dépendance suffit.
+- **Le gain en partitions vient plus tard que le gain en ICL.** L'ARI μ du joint ne se détache
+  qu'à partir de $t \approx 0{,}5$. Entre $t = 0{,}3$ et $0{,}5$, l'ICL préfère déjà le joint
+  pour sa meilleure description de la loi de $(w^\mu, w^\Sigma)$, avant tout gain sur les
+  partitions.
+- **Le modèle de l'article se dégrade quand la dépendance augmente** (ARI μ de 0,78 à 0,69), alors
+  que les marges et les paramètres de blocs ne changent pas : c'est l'effet de la mauvaise
+  spécification. Le joint fait l'inverse (0,78 à 0,96), parce que $w^\Sigma$ l'informe de plus
+  en plus sur $w^\mu$.
+- Quand l'indépendance est vraie ($t = 0$), les deux modèles donnent les mêmes partitions, et
+  le joint ne perd que sa pénalité (−9,7).
+
+![ICL et ARI selon l'intensité de la dépendance](figures/e6e_dependence.png)
+
+Tableau complet (tous les niveaux, ARI Σ et lignes) : `results/e6e/table.md`. Calcul : 40 s
+avec 11 processus.
+
+### E5 : Fashion-MNIST, reproduction de la Table 7
+
+Protocole de l'article (section 5.1) : 500 t-shirts (classe 0) et 500 sandales (classe 5) tirés
+au hasard parmi les images d'entraînement, soit une matrice $1000 \times 784$ ; un bruit
+$\mathcal N(0, 0{,}01^2)$ sur chaque pixel nul ; $G = 2$ ; recherche exhaustive par ICL de 3 à 8
+groupes de colonnes ; 25 sous-échantillons. L'article ne dit pas si les intensités sont remises à
+l'échelle : nous les divisons par 255.
+
+| Modèle choisi par l'ICL | ARI article | ARI ce dépôt | taux d'erreur article | taux d'erreur ce dépôt | nb param. article | nb param. ce dépôt |
+|---|---|---|---|---|---|---|
+| LBM classique (« Traditional ») | 0.62 (0.14) | 0.826 (0.140) | 0.11 (0.044) | 0.047 (0.042) | 38.6 (5.9) | 39.4 (1.7) |
+| parameter-wise, indépendant (article) | 0.80 (0.15) | 0.708 (0.199) | 0.056 (0.046) | 0.083 (0.059) | 44.4 (5.5) | 43.6 (3.5) |
+
+Moyenne (écart-type) sur les 25 sous-échantillons.
+
+- **Nous ne retrouvons pas la conclusion de l'article.** L'article trouve le modèle
+  parameter-wise meilleur que le LBM classique (ARI 0,80 contre 0,62). Chez nous, c'est
+  l'inverse : 0,83 pour le LBM, 0,71 pour le modèle de l'article. Le LBM l'emporte sur 15
+  sous-échantillons sur 25 et perd sur 9. Les nombres de paramètres, eux, concordent (39,4 contre
+  38,6 et 43,6 contre 44,4) : les tailles choisies sont les mêmes.
+- **L'ICL choisit presque toujours le bord de la grille** : 8 groupes de colonnes sur au moins
+  une des tailles, pour 22 sous-échantillons sur 25 dans chaque famille. Les nombres de
+  paramètres de la Table 7 indiquent la même chose chez les auteurs : pour le LBM,
+  $38{,}6 \approx 5L$ donne $L \approx 7{,}7$. Avec 784 colonnes, la grille 3–8 est trop étroite,
+  et c'est elle qui fixe les tailles retenues.
+- **L'ICL décrit les pixels plus que les images.** Sur sa meilleure taille de la grille, le
+  modèle de l'article atteint en moyenne un ARI de 0,94 (0,84 pour la taille médiane), mais l'ICL
+  retient une taille à 0,71. La corrélation de rang entre l'ICL et l'ARI sur la grille n'est que
+  de 0,41 (0,55 pour le LBM). Le critère est dominé par la description des 784 colonnes ; avec
+  $G = 2$, la partition des lignes y pèse peu. La sélection est donc instable vis-à-vis de l'ARI,
+  ce qui rend la comparaison avec la Table 7 fragile : l'écart peut venir de choix que l'article
+  ne précise pas (échelle des intensités, initialisation, nombre de chaînes).
+
+![Groupes de colonnes repliés en images 28 × 28](figures/e5_column_clusters.png)
+
+Repliés en images $28 \times 28$, les groupes de colonnes dessinent des couronnes autour des
+silhouettes du t-shirt et de la sandale. $w^\Sigma$ sépare surtout le fond (variance du bruit
+seul) des pixels de l'objet, $w^\mu$ distingue en plus les zones propres à chaque classe.
+
+### E6 (d) : la loi jointe sur Fashion-MNIST
+
+Mêmes sous-échantillons et même grille, avec un troisième modèle : la loi jointe de
+$(w^\mu_j, w^\Sigma_j)$. Il n'y a pas de vrai modèle : on regarde quelle structure l'ICL préfère
+et ce que la loi jointe estimée révèle.
+
+| Modèle choisi par l'ICL | ICL − ICL article | meilleur ICL des 3 | combinaisons $(\ell_\mu, \ell_\Sigma)$ occupées | ARI lignes |
+|---|---|---|---|---|
+| LBM classique | −32 884 (11 656) | 0 / 25 | 7,9 | 0.826 (0.140) |
+| parameter-wise, indépendant (article) | 0 | 0 / 25 | 23,2 | 0.708 (0.199) |
+| parameter-wise, loi jointe | +863 (755) | 25 / 25 | 21,8 | 0.697 (0.191) |
+
+- **L'ICL préfère la loi jointe sur les 25 sous-échantillons**, de 863 en moyenne. La dépendance
+  estimée est forte : l'information mutuelle de $\hat\rho$ vaut 0,83 nat en moyenne (au minimum
+  0,63), loin au-dessus du seuil de E6 (e) pour $8 \times 8$ groupes,
+  $\frac{49}{2} \log p \,/\, p \approx 0{,}21$ nat. Le LBM classique, lui, est très loin derrière.
+- **La loi estimée est creuse.** Sur les 64 cases possibles, 22 sont occupées en moyenne, alors
+  que le produit $\hat\rho^\mu (\hat\rho^\Sigma)^\top$ du modèle de l'article met de la masse
+  partout. Sur le sous-échantillon 0 (figure ci-dessous), les pixels de plus forte moyenne sont
+  tous dans le groupe de plus forte variance, tandis que les pixels de faible moyenne se
+  répartissent sur toutes les variances.
+- **Le gain ne porte pas sur les lignes.** L'ARI est le même (0,70 contre 0,71) et la partition
+  des lignes est identique sur 23 sous-échantillons sur 25 : la chaîne retenue part presque
+  toujours de la solution du modèle de l'article, et le modèle joint réorganise les colonnes sans
+  toucher aux lignes. C'est cohérent avec E6 (e), où le gain en ICL précède le gain en
+  partitions ; ici, sans vérité sur les colonnes, on ne peut pas mesurer ce dernier.
+- **Piège des cases vides.** Avec $8 \times 8$ cases, la plupart des proportions
+  $\rho_{\ell_\mu \ell_\Sigma}$ tombent à zéro dès les premières itérations. Une case vide a une
+  probabilité nulle et n'est plus jamais tirée : le modèle joint reste bloqué dans une mauvaise
+  partition des colonnes. Avec les 5 chaînes habituelles, son meilleur ICL est **inférieur de
+  9 339 (8 207)** à celui du modèle de l'article, en dessous sur 22 sous-échantillons sur 25,
+  alors qu'il le contient comme cas particulier. Nous ajoutons donc, pour chaque taille, une
+  6e chaîne partie de la solution du modèle de l'article (`extra_starts`). Elle l'emporte sur
+  les 5 autres pour 27 des 36 tailles de la grille. En pratique, la loi jointe libre a besoin de
+  ce départ (ou d'un lissage de $\rho$, par exemple un a priori de Dirichlet, non testé ici).
+
+![Loi jointe estimée contre produit des marges](figures/e6d_rho.png)
+
+Tableaux complets : `results/e5/table.md` ; tous les ajustements de la grille :
+`results/e5/all_fits.csv`. Calcul : 36 modèles par famille et par sous-échantillon (72 pour le
+joint, qui réajuste le modèle de l'article pour ses départs), environ 65 min avec 11 processus.
+
 ### Suite : la loi jointe face au modèle de l'article
 
-E6 (a, b, c) montre l'intérêt de la loi jointe sur données simulées, à tailles connues puis
-choisies par l'ICL. Reste à voir ce qu'elle apporte sur des données réelles, où le vrai modèle
-est inconnu (à faire) :
+E6 (a–e) compare la loi jointe au modèle de l'article sur données simulées, puis sur
+Fashion-MNIST. Il reste, si le temps le permet :
 
-- **E6 (d), Fashion-MNIST.** Données réelles, sans vrai modèle : sélection de $(L_\mu, L_\Sigma)$
-  et de la structure par ICL, ARI des lignes par rapport aux classes, table $\hat\rho$ estimée.
-  On attend une loi jointe creuse : les pixels du fond ont à la fois une moyenne et une variance
-  faibles.
-- **E9, Jester** (si le temps le permet). Aucune vérité, ni en lignes ni en colonnes : on compte
-  le nombre de combinaisons $(\ell_\mu, \ell_\Sigma)$ occupées par le modèle de l'article (sur
-  36 avec $L_\mu = L_\Sigma = 6$) et on compare l'ICL des modes indépendant et joint.
+- **E9, Jester.** Aucune vérité, ni en lignes ni en colonnes : on compte le nombre de
+  combinaisons $(\ell_\mu, \ell_\Sigma)$ occupées par le modèle de l'article (sur 36 avec
+  $L_\mu = L_\Sigma = 6$) et on compare l'ICL des modes indépendant et joint.
 
 ## Reproduire les résultats
 
@@ -383,10 +500,11 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
-| E5 | `python experiments/e5_fashion_mnist.py` | ARI, taux d'erreur, images des groupes de colonnes | Table 7 | à faire |
+| E5 | `python experiments/e5_fashion_mnist.py` | `results/e5/table.md`, `figures/e5_column_clusters.*` | Table 7 | fait |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
 | E6 (c) | `python experiments/e6c_selection.py`, puis idem avec `--scenario b_indep` | `results/e6c/table.md`, `results/e6c_b_indep/table.md`, `figures/e6c_selection*` | — (extension) | fait |
-| E6 (d) | à écrire | ICL indépendant contre joint sur Fashion-MNIST, $\hat\rho$ estimée | — (extension) | à faire |
+| E6 (e) | `python experiments/e6e_dependence.py` | `results/e6e/table.md`, `figures/e6e_dependence.*` | — (extension) | fait |
+| E6 (d) | même script que E5 | `results/e5/table.md`, `figures/e6d_rho.*` | — (extension) | fait |
 | E8 | `python experiments/e8_init_sensitivity.py` | log-vraisemblances finales selon le départ | — | à faire |
 | E9 | à écrire | combinaisons occupées sur Jester, ICL indépendant contre joint | — (extension) | si le temps |
 
@@ -423,6 +541,10 @@ L'article laisse plusieurs points de l'algorithme non spécifiés. Nos choix, to
   la log-vraisemblance complétée et l'ICL valent alors $-\infty$. En mode `joint`, nous votons
   donc sur le couple, qui a forcément été tiré au moins une fois. Les modes `independent` et
   `tied` gardent les votes séparés de l'article.
+- **Départs supplémentaires** (`SEMGibbs.fit(x, extra_starts=[...])`, `exhaustive(..., starts=...)`).
+  Des chaînes partant de partitions données s'ajoutent aux `n_init` chaînes habituelles, sans
+  les modifier. Sur Fashion-MNIST, le modèle joint en a besoin pour sortir du piège des cases
+  vides (voir E6 (d)) : on lui donne la solution du modèle de l'article à la même taille.
 - **Simulation à tailles exactes.** Les erreurs $\Delta\rho \approx 10^{-15}$ des Tables 1 et 3
   ne sont possibles que si les proportions empiriques égalent exactement les vraies : les auteurs
   fixent donc les tailles des groupes. `simulate(..., exact_sizes=True)` fait de même (défaut) ;
