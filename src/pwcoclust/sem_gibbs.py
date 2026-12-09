@@ -223,11 +223,14 @@ class SEMGibbs:
         self.rel_var_floor, self.seed = rel_var_floor, seed
 
     # ----------------------------------------------------------------- fit
-    def fit(self, x: np.ndarray, init_partition=None) -> "SEMGibbs":
+    def fit(self, x: np.ndarray, init_partition=None, extra_starts=None) -> "SEMGibbs":
         """Fit the model to ``x`` (n x p).
 
         ``init_partition=(z, wmu, wsig)`` starts a single chain from the given
         partition instead of the ``n_init`` default starts.
+        ``extra_starts``: list of partitions (z, wmu, wsig), each starting one more
+        chain after the ``n_init`` default ones (which are unchanged by it). Used to
+        start the joint model from a fit of the independent one, which it contains.
         """
         t0 = time.perf_counter()
         x = np.asarray(x, dtype=float)
@@ -236,11 +239,17 @@ class SEMGibbs:
         n, p = x.shape
         x2 = x * x
         var_floor = self.rel_var_floor * x.var()
-        rngs = as_rng(self.seed).spawn(1 if init_partition is not None else self.n_init)
+        extra = list(extra_starts or [])
+        if init_partition is not None and extra:
+            raise ValueError("give init_partition or extra_starts, not both")
+        rngs = as_rng(self.seed).spawn(1 if init_partition is not None
+                                       else self.n_init + len(extra))
 
         chains = []
         for k, rng in enumerate(rngs):
-            start = self._start(x, k, rng, init_partition)
+            given = init_partition if init_partition is not None else (
+                extra[k - self.n_init] if k >= self.n_init else None)
+            start = self._start(x, k, rng, given)
             chains.append(self._run_chain(x, x2, *start, rng=rng, var_floor=var_floor))
 
         self.init_logliks = np.array([c["loglik"] for c in chains])

@@ -109,3 +109,14 @@ def test_invalid_arguments():
         SEMGibbs(3, 2, 3, mode="unknown")
     with pytest.raises(ValueError):
         SEMGibbs(3, 2, 3, m_rule="other")
+
+
+def test_extra_starts_add_chains_without_changing_the_default_ones(sim):
+    base = SEMGibbs(3, 2, 3, seed=7, **FAST).fit(sim.x)
+    truth = (sim.z, sim.wmu, sim.wsig)
+    more = SEMGibbs(3, 2, 3, seed=7, **FAST).fit(sim.x, extra_starts=[truth])
+    assert len(more.init_logliks) == FAST["n_init"] + 1
+    np.testing.assert_allclose(more.init_logliks[:FAST["n_init"]], base.init_logliks)
+    assert more.loglik >= base.loglik
+    with pytest.raises(ValueError):
+        SEMGibbs(3, 2, 3, seed=7, **FAST).fit(sim.x, init_partition=truth, extra_starts=[truth])
