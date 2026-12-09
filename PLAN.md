@@ -12,9 +12,9 @@ avec les formules vectorisées en docstring, pour que tu l'écrives toi-même et
 | Attendu de la consigne | Ce qui y répond dans le dépôt |
 |---|---|
 | Lister les implémentations existantes | Aucun code des auteurs ; `blockcluster` (R) fait le LBM classique, pas le parameter-wise → README, section « Implémentations » |
-| Reproduire les résultats | E1 (Sim. 1), E2 (Sim. 2), E3 (Sim. 3 réduite), E5 (Fashion-MNIST réduit) |
+| Reproduire les résultats | E1 (Sim. 1), E2 (Sim. 2), E3 (Sim. 3 réduite), E5 (Fashion-MNIST, protocole complet) |
 | Proposer sa propre implémentation | `pwcoclust` : SEM-Gibbs en numpy, modes `independent`, `joint`, `tied` (= LBM classique) |
-| Suites / extensions | E6 (loi jointe face au modèle de l'article : (a, b) à tailles connues, (c) sélection des tailles et de la structure, (d) Fashion-MNIST), E9 (Jester) |
+| Suites / extensions | E6 (loi jointe face au modèle de l'article : (a, b) à tailles connues, (c) sélection des tailles et de la structure, (d) Fashion-MNIST, (e) dépendance progressive), E9 (Jester) |
 | Avis critique | E4 (LBM vs PW sur données simulées), E8 (sensibilité à l'initialisation), temps de calcul partout |
 
 Principe : **un seul code de SEM-Gibbs** avec trois modes. Le mode `tied` (w^μ = w^Σ) donne le LBM
@@ -123,12 +123,14 @@ colonnes donne ARI(wΣ) ≈ 0,2 sur Sim. 1, les profils intra-groupe ≈ 1 : c'e
 ICL = log p(x, ẑ, ŵμ, ŵΣ; θ̂) − (G−1)/2 log n − (Lμ+LΣ−2)/2 log p − G(Lμ+LΣ)/2 log(np)
 (joint : remplacer (Lμ+LΣ−2) par (LμLΣ−1) ; tied : (L−1) et G·2L… voir `criteria.py`).
 
-`selection.py` : `exhaustive(x, grid)` et `greedy(x, start=(1,1,1), max=5)` qui renvoient la table
-(G, Lμ, LΣ, ICL, n_params, temps). **Parallélise avec joblib** : c'est le seul endroit coûteux.
+`selection.py` : `exhaustive(x, G, Lμ, LΣ, mode)` (fait) renvoie la table (G, Lμ, LΣ, ICL, n_params,
+temps), parallélisée avec joblib ; `starts=` ajoute des chaînes parties de partitions données (fait,
+indispensable au mode `joint` sur Fashion-MNIST, voir E6 (d)). `greedy` (Sim. 4) : pas fait, seulement
+si E3 le demande.
 
 ### 2.3 VEM : abandonné
 
-Le VEM (ancienne E7) n'est pas traité : le temps restant va à l'étude de la loi jointe (E6 c, d et E9).
+Le VEM (ancienne E7) n'est pas traité : le temps restant va à l'étude de la loi jointe (E6 c, d, e et E9).
 
 ---
 
@@ -152,13 +154,14 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E1** | Reproduction Sim. 1 | n=1000, p=100, G=3, Lμ=2, LΣ=3, 50 jeux, 20+100+20 it. | **T1** : Δμ, ΔΣ, Δπ, Δρ (moy. ± é.-t.) vs article ; **T2** : ARI_r, ARI_cμ, ARI_cΣ vs article ; **F1** : traces de θ (5 panneaux, comme Fig. 1) ; **F2** : heatmap réordonnée (données brutes / blocs moyennes / blocs variances / combiné) | 1 |
 | **E1 bis** | Étape M de l'article vs ECM | Sim. 1, Sim. 2 et un scénario à variances très contrastées, `m_rule` ∈ {paper, ecm} | Δμ, ARI, log-vraisemblance complétée finale | 2 |
 | **E2** | Reproduction Sim. 2 | n=200, p=500, G=3, Lμ=3, LΣ=2, 50 jeux | **T3**, **T4** comme E1 | 1 |
-| **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps) | 2 |
-| **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps | 2 |
-| **E5** | Fashion-MNIST réduit | t-shirt vs sandale, 500+500, 5 tirages (au lieu de 25), G=2, grille L ∈ {3,5,8} au lieu de 3..8 | **T7** : ARI, MCR, nb paramètres (PW vs LBM) ; **F4** : image 28×28 des groupes de colonnes (wμ et wΣ repliés en images, très parlant à l'oral) ; nb de combinaisons occupées | 2 |
-| **E6 (a, b)** | **Loi jointe vs indépendance, tailles connues** (extension, fait) | (G, Lμ, LΣ) fixés aux vraies valeurs ; (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | 1 |
-| **E6 (c)** | **Sélection des tailles et de la structure** (extension) | scénario (a) difficile ; grille de tailles par ICL pour indépendant, joint et LBM `tied` (L = 4 représente exactement les 4 combinaisons occupées) | modèle et tailles choisis (fréquences), ARI, ICL | 1 |
-| **E6 (d)** | **Loi jointe sur Fashion-MNIST** (extension) | données de E5 ; sélection de (Lμ, LΣ) et de la structure par ICL, sans vrai modèle | ICL indep. vs joint, ARI lignes vs classes, ρ̂ estimée (fond : moyenne et variance faibles → loi jointe creuse attendue) | 2 |
-| **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 1 jeu, 30 départs aléatoires vs k-means | **F7** : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés | 3 |
+| **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps) | 1 (réduite, sans glouton) |
+| **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps. En grande partie couvert par E6 (c) et E5, qui comparent déjà au LBM | 3 |
+| **E5** | Fashion-MNIST (fait) | protocole complet de l'article : t-shirt vs sandale, 500+500, 25 tirages, G=2, grille 3..8, pixels /255 ; ≈ 65 min avec E6 (d) | **T7** : ARI, MCR, nb paramètres (PW vs LBM) ; **F4** : image 28×28 des groupes de colonnes ; nb de combinaisons occupées. Résultat : ordre de l'article inversé (LBM 0,83 > PW 0,71), ICL au bord de la grille | fait |
+| **E6 (a, b)** | **Loi jointe vs indépendance, tailles connues** (extension) | (G, Lμ, LΣ) fixés aux vraies valeurs ; (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | fait |
+| **E6 (c)** | **Sélection des tailles et de la structure** (extension) | scénario (a) difficile ; grille de tailles par ICL pour indépendant, joint et LBM `tied` (L = 4 représente exactement les 4 combinaisons occupées) ; contrôle sur le scénario (b) | modèle et tailles choisis (fréquences), ARI, ICL | fait |
+| **E6 (d)** | **Loi jointe sur Fashion-MNIST** (extension) | données de E5 ; sélection de (Lμ, LΣ) et de la structure par ICL, sans vrai modèle | ICL indep. vs joint, ARI lignes vs classes, ρ̂ estimée (fond : moyenne et variance faibles → loi jointe creuse attendue). Résultat : joint préféré 25/25, ρ̂ creuse, lignes inchangées ; piège des cases vides (départ depuis le modèle de l'article nécessaire) | fait |
+| **E6 (e)** | **Intensité de la dépendance** (extension) | scénario (a), ρ_t = (1−t) ρμ⊗ρΣ + t ρ_creuse, 10 niveaux × 20 jeux, tailles vraies | ICL joint − ICL indep. et ARI selon l'information mutuelle ; seuil prévu I > 2 log p / p | fait |
+| **E8** | Sensibilité à l'initialisation (critique 2) | Sim. 2, 1 jeu, 30 départs aléatoires vs k-means | **F7** : distribution de la log-vraisemblance complétée finale et des ARI ; nb de groupes vidés | 2 |
 | E9 | Jester (si le temps) | G=11, L=6 vs PW même G, L ; aucune vérité (ni lignes ni colonnes) | nb combinaisons occupées sur 36 (motivation de E6), ICL indep. vs joint | 4 |
 
 ### Détails à ne pas rater
@@ -170,9 +173,10 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 - **Graines** : `seed = 1000 * id_expérience + id_jeu`. Chaque script écrit un CSV par jeu dans `results/eX/`, puis un
   script d'agrégation fait le tableau ; un crash au jeu 37 ne fait pas perdre les 36 premiers.
 - **Temps de calcul** : toujours enregistré (critique 8 : l'article n'en donne aucun).
-- **Fashion-MNIST** : `sklearn.datasets.fetch_openml("Fashion-MNIST")` (classes 0 = t-shirt, 5 = sandale),
-  pixels divisés par 255 ou non ? L'article ne dit pas : choisis, écris-le, et garde le bruit N(0, 0,01²) sur les zéros
-  pour reproduire ; puis montre ce qui se passe **sans** bruit (lien avec la dégénérescence, revue §4.4).
+- **Fashion-MNIST** : `sklearn.datasets.fetch_openml("Fashion-MNIST", parser="liac-arff")` (le parseur pandas
+  échoue), classes 0 = t-shirt, 5 = sandale. Choix fait : pixels divisés par 255 (l'article ne dit rien), bruit
+  N(0, 0,01²) sur les zéros comme l'article. Non fait (si le temps) : ce qui se passe **sans** bruit (lien avec la
+  dégénérescence, revue §4.4).
 - **Jester** : jeu 1 de Goldberg (Berkeley). Les 7200 utilisateurs de l'article sont probablement ceux qui ont noté les
   100 blagues (à vérifier en comptant).
 
@@ -184,9 +188,10 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 |---|---|
 | 8. Reproduction | T1+T2 fusionnés (article vs moi), F2 heatmap Sim. 1 |
 | 8 bis (annexe) | F1 traces, T3/T4 Sim. 2, T5 sélection |
-| 9. Critique | F3 (PW vs LBM), F7 (initialisation), temps de calcul |
-| 10–11. Loi jointe | F5 matrice ρ̂, T8 ICL indep. vs joint |
-| Poster | F2 + F4 (images Fashion-MNIST) + F5 : les trois visuels les plus lisibles |
+| 9. Critique | T7 (E5 : ordre de l'article inversé, ICL au bord de la grille, ICL peu corrélé à l'ARI), F7 (initialisation), temps de calcul |
+| 10–11. Loi jointe | F5 matrice ρ̂ (`e6_rho`), T8 ICL indep. vs joint, sélection E6 (c) (`e6c_selection`), seuil E6 (e) (`e6e_dependence`) |
+| 12. Loi jointe sur données réelles | `e6d_rho` (ρ̂ creuse contre produit des marges), piège des cases vides |
+| Poster | F2 + F4 (`e5_column_clusters`) + F5 / `e6d_rho` : les visuels les plus lisibles |
 
 Style : une palette pour les groupes, même ordre de groupes partout, police ≥ 14 pt, export PDF vectoriel.
 
@@ -205,11 +210,13 @@ lire `sem_gibbs.py`.
 
 **Mar. 8** — mode `joint` avec `logp_wpair` (≈ 25 lignes de plus), `m_rule="ecm"` si pas fait lundi, `selection.py`, E6(a,b), E5 réduit, E3 réduit en fond.
 
-**Mer. 9** — E6 (c), puis E6 (d) (priorité : la loi jointe) ; E4, E8 s'il reste du temps ; sinon figures finales.
+**Mar. 8 – Mer. 9 (fait)** — E6 (c) et son contrôle, E6 (e), E5 complet et E6 (d) ; README à jour.
+
+**Mer. 9 (reste)** — E3 réduit (10 jeux, sans glouton), puis E8 ; slides en parallèle.
 
 **Jeu. 10** — README (commande → résultat), push git, figures intégrées aux slides.
 
-Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E8 → E3.
+Règle d'or : si une étape bloque plus d'1 h, on coupe dans l'ordre E9 → E4 → E8 → E3.
 Vu les temps de calcul, le goulot sera ton temps d'écriture, pas la machine : E1+E2 complets dès lundi soir sont réalistes.
 
 ---

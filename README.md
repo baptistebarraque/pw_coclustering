@@ -426,9 +426,53 @@ Moyenne (écart-type) sur les 25 sous-échantillons.
   modèle de l'article atteint en moyenne un ARI de 0,94 (0,84 pour la taille médiane), mais l'ICL
   retient une taille à 0,71. La corrélation de rang entre l'ICL et l'ARI sur la grille n'est que
   de 0,41 (0,55 pour le LBM). Le critère est dominé par la description des 784 colonnes ; avec
-  $G = 2$, la partition des lignes y pèse peu. La sélection est donc instable vis-à-vis de l'ARI,
-  ce qui rend la comparaison avec la Table 7 fragile : l'écart peut venir de choix que l'article
-  ne précise pas (échelle des intensités, initialisation, nombre de chaînes).
+  $G = 2$, la partition des lignes y pèse peu. À taille fixée, on retrouve d'ailleurs le sens de
+  l'article : à $(8, 8)$, le modèle de l'article atteint un ARI moyen de 0,90, contre 0,84 pour le
+  LBM à $L = 8$. L'inversion vient de la sélection.
+
+**Pourquoi ne retrouve-t-on pas la Table 7 ?** Le jeu de données et le protocole écrit sont les
+mêmes : images d'entraînement, mêmes classes, même bruit, même grille, même $G$, et les nombres de
+paramètres concordent. Restent les choix que l'article ne précise pas : échelle des intensités,
+initialisation, nombre de chaînes, étape M. Le diagnostic ci-dessous montre pourquoi ils
+suffisent à changer l'ARI. Sur trois sous-échantillons (deux mal classés, un bien classé), on
+relance une chaîne partie des vraies classes et on compare son ICL à celui du modèle retenu.
+
+| sous-éch. | modèle (taille) | ARI retenu | ARI départ classes | ICL départ classes − ICL retenu |
+|---|---|---|---|---|
+| 15 | article (8, 8), choisi | 0.355 | 0.968 | **−1 648** |
+| 3 | article (5, 8), choisi | 0.470 | 0.968 | **−91 057** |
+| 3 | article (8, 8) | 0.899 | 0.906 | +269 |
+| 0 | article (8, 8), choisi | 0.922 | 0.953 | +475 |
+| 15, 3, 0 | LBM ($L = 8$), choisi | 0.925, 0.803, 0.960 | 0.933, 0.821, 0.956 | +2 878, +122, +266 |
+
+- **Le critère ne préfère pas toujours la partition en classes.** Sur les sous-échantillons 15
+  et 3, la partition retenue a un ICL nettement plus élevé que celle partie des classes : ce
+  n'est pas l'algorithme qui rate les classes, c'est le modèle qui leur préfère autre chose.
+  L'erreur est toujours la même : le groupe des t-shirts absorbe les sandales les plus claires
+  (202 et 157 sandales, d'intensité moyenne 0,17–0,18 contre 0,11–0,12 pour les autres). Avec
+  deux groupes de lignes et des blocs gaussiens, regrouper les images par quantité d'encre est
+  parfois plus vraisemblable que les séparer par classe.
+- **Les maxima locaux sont très éloignés.** Sur le sous-échantillon 3, le fit à $(8, 8)$ a un ICL
+  inférieur de 36 000 à celui à $(5, 8)$, alors que le modèle $(8, 8)$ contient le modèle
+  $(5, 8)$ : la chaîne est restée dans un maximum local bien plus bas. À l'inverse, sur le
+  sous-échantillon 0, la chaîne partie des classes trouve un ICL plus élevé que les 5 chaînes
+  habituelles.
+- **Conséquence.** L'ARI final dépend du maximum local atteint et de la taille que l'ICL en
+  déduit, donc précisément des choix non précisés par l'article. Les auteurs ont pu tomber plus
+  souvent sur des maxima alignés sur les classes ; on ne peut pas désigner la cause exacte. La
+  conclusion « le modèle parameter-wise classe mieux » repose donc sur un résultat instable,
+  pas sur une supériorité établie du modèle.
+- **L'échelle des intensités n'explique pas l'écart à elle seule.** Sur les mêmes trois
+  sous-échantillons à l'échelle brute 0–255 (le bruit de sd 0,01 devient alors négligeable), les
+  deux modèles se dégradent (ARI 0,50–0,72 pour le LBM, 0,41–0,54 pour le modèle de l'article)
+  et le modèle de l'article ne repasse pas devant. Les tailles choisies y varient beaucoup plus,
+  de $(3, 5)$ à $(8, 5)$ pour le modèle de l'article, comme le suggèrent les écarts-types des
+  nombres de paramètres de la Table 7 (5,9 et 5,5, contre 1,7 et 3,5 ici) ; trois
+  sous-échantillons ne suffisent pas à conclure.
+
+Tableau complet (deux échelles, intensité des sandales mal classées) :
+`results/e5/diagnostic.md`, produit par `python experiments/e5_diagnostic.py` (environ 15 min
+avec 11 processus).
 
 ![Groupes de colonnes repliés en images 28 × 28](figures/e5_column_clusters.png)
 
@@ -500,7 +544,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
 | E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
-| E5 | `python experiments/e5_fashion_mnist.py` | `results/e5/table.md`, `figures/e5_column_clusters.*` | Table 7 | fait |
+| E5 | `python experiments/e5_fashion_mnist.py`, puis `python experiments/e5_diagnostic.py` | `results/e5/table.md`, `results/e5/diagnostic.md`, `figures/e5_column_clusters.*` | Table 7 | fait |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |
 | E6 (c) | `python experiments/e6c_selection.py`, puis idem avec `--scenario b_indep` | `results/e6c/table.md`, `results/e6c_b_indep/table.md`, `figures/e6c_selection*` | — (extension) | fait |
 | E6 (e) | `python experiments/e6e_dependence.py` | `results/e6e/table.md`, `figures/e6e_dependence.*` | — (extension) | fait |
