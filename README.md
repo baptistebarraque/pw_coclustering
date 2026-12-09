@@ -145,6 +145,41 @@ k-means, quatre aléatoires) et gardons la meilleure. Moyenne (écart-type) sur 
 
 Tableaux complets et résultats par jeu : `results/e1/`, `results/e2/`, `results/e1bis/`.
 
+### E3 : sélection par ICL-BIC, Simulation 3 ($n = 2000$, $p = 500$, $G = L_\mu = L_\Sigma = 3$), Table 5 de l'article
+
+Recherche exhaustive sur $(G, L_\mu, L_\Sigma) \in \{2, 3, 4\}^3$ (27 modèles par jeu), modèle et
+réglages de l'article (étape M `paper`, 20 + 100 + 20 itérations, 5 chaînes par modèle). Version
+réduite : 10 jeux au lieu de 50 (`--n-datasets 50` complète sans refaire les 10 premiers).
+Nombre de jeux où chaque valeur est choisie :
+
+| | Article : 2 / 3 / 4 (50 jeux) | Ce dépôt : 2 / 3 / 4 (10 jeux) |
+|---|---|---|
+| $G$ | 0 / 49 / 1 | 0 / 10 / 0 |
+| $L_\mu$ | 0 / 48 / 2 | 0 / 10 / 0 |
+| $L_\Sigma$ | 0 / 48 / 2 | 0 / 10 / 0 |
+
+![ICL des 27 modèles relativement au vrai modèle, Simulation 3](figures/e3_icl_gap.png)
+
+- **Le vrai modèle (3, 3, 3) est choisi sur les 10 jeux**, avec des partitions exactes
+  (ARI = 1 en lignes, en $w^\mu$ et en $w^\Sigma$). Le résultat de l'article est reproduit.
+- **Les modèles sous-paramétrés sont hors jeu** : il leur manque au moins 10⁴ d'ICL. **Les
+  modèles sur-paramétrés sont proches** : le deuxième est toujours (3, 4, 3) (7 jeux) ou
+  (3, 3, 4) (3 jeux), à 23 ± 2 d'ICL seulement.
+- **Cet écart, c'est la pénalité.** Un groupe de colonnes de plus coûte
+  $\tfrac12 \log p + \tfrac{G}{2}\log(np) \approx 23{,}8$ et un groupe de lignes de plus
+  $\tfrac12 \log n + \tfrac{L_\mu + L_\Sigma}{2}\log(np) \approx 45{,}2$. En moyenne, le groupe en
+  trop ne fait pas gagner de vraisemblance complétée : −4 (± 12) pour (3, 4, 3), +1 (± 3) pour
+  (4, 3, 3). Le choix repose donc entièrement sur la pénalité, avec une marge d'environ une
+  pénalité face à un bruit de Monte-Carlo de l'ordre de 12. On s'attend alors à quelques erreurs
+  vers le haut sur 50 jeux, et c'est exactement ce que montre la Table 5 de l'article
+  ($G = 4$ une fois, $L_\mu = 4$ et $L_\Sigma = 4$ deux fois chacun), jamais vers le bas.
+- **Temps de calcul** (absent de l'article) : 33 s par modèle (5 chaînes), soit 15 min de CPU
+  pour une recherche exhaustive sur un jeu. Les 270 ajustements ont pris 16 min sur 11 processus.
+  Avec 50 jeux, comme dans l'article, il faudrait 12,5 h de CPU, d'où l'intérêt de la recherche
+  gloutonne (Sim. 4, non faite ici).
+
+Tableau complet et ajustements par jeu : `results/e3/`.
+
 ### E1 bis : étape M de l'article contre ECM
 
 L'étape M de l'article estime $\mu_{g\ell_\mu}$ par la moyenne simple du super-bloc, alors que
@@ -542,7 +577,7 @@ recalcule tout. La graine du jeu $k$ de l'expérience $e$ est $1000e + k$.
 | E1 | `python experiments/e1_sim1.py` | `results/e1/table_vs_paper.md`, `figures/e1_*` | Tables 1–2, Fig. 1–2 | fait |
 | E1 bis | `python experiments/e1_sim1.py --m-rule ecm --no-figures`, idem `e2_sim2.py`, puis `python experiments/e1bis_compare.py` | `results/e1bis/table.md`, `figures/e1bis_*` (+ `results/e1_ecm/`, `results/e2_ecm/`) | — (correction de l'étape M) | fait |
 | E2 | `python experiments/e2_sim2.py` | `results/e2/table_vs_paper.md`, `figures/e2_*` | Tables 3–4, Fig. 3–4 | fait |
-| E3 | `python experiments/e3_sim3_selection.py` | fréquences des modèles choisis | Tables 5–6 | à faire |
+| E3 | `python experiments/e3_sim3_selection.py` (10 jeux ; `--n-datasets 50` pour le protocole complet) | `results/e3/table.md`, `figures/e3_icl_gap.*` | Table 5 (Table 6, glouton : non fait) | fait (réduit) |
 | E4 | `python experiments/e4_pw_vs_lbm.py` | ARI, ICL, nb de paramètres PW vs LBM | — | à faire |
 | E5 | `python experiments/e5_fashion_mnist.py`, puis `python experiments/e5_diagnostic.py` | `results/e5/table.md`, `results/e5/diagnostic.md`, `figures/e5_column_clusters.*` | Table 7 | fait |
 | E6 (a, b) | `python experiments/e6_joint_vs_independent.py` | `results/e6/table.md`, `figures/e6_rho.*`, `figures/e6_ari.*` | — (extension) | fait |

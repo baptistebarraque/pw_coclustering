@@ -17,6 +17,13 @@ import os
 import sys
 from pathlib import Path
 
+# Multi-threaded OpenBLAS is ~20x slower than one thread on the thin products of
+# SEM-Gibbs (Z^T x with Z of shape n x G): 0.3 s instead of 0.015 s for n = 2000,
+# p = 500. joblib workers already get one thread each; this covers the main process.
+# Must be set before numpy is imported.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import matplotlib
 
 matplotlib.use("Agg")

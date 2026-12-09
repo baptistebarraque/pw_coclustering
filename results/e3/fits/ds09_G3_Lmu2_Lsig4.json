@@ -1,0 +1,23 @@
+{
+ "dataset": 9,
+ "G": 3,
+ "Lmu": 2,
+ "Lsig": 4,
+ "icl": -1466351.828290184,
+ "loglik": -1466207.458576506,
+ "n_params": 24,
+ "time": 34.621837799903005,
+ "n_empty": 32,
+ "best_init": 4,
+ "ari_r": 1.0,
+ "ari_cmu": 0.542411737734984,
+ "ari_csig": 0.9021439733786523,
+ "config": {
+  "mode": "independent",
+  "n_burn": 20,
+  "n_iter": 100,
+  "n_final": 20,
+  "n_init": 5,
+  "m_rule": "paper"
+ }
+}

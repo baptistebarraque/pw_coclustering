@@ -154,7 +154,7 @@ tirage, Δρ est de l'ordre de 0,05–0,1 et ne dit rien de l'algorithme.
 | **E1** | Reproduction Sim. 1 | n=1000, p=100, G=3, Lμ=2, LΣ=3, 50 jeux, 20+100+20 it. | **T1** : Δμ, ΔΣ, Δπ, Δρ (moy. ± é.-t.) vs article ; **T2** : ARI_r, ARI_cμ, ARI_cΣ vs article ; **F1** : traces de θ (5 panneaux, comme Fig. 1) ; **F2** : heatmap réordonnée (données brutes / blocs moyennes / blocs variances / combiné) | 1 |
 | **E1 bis** | Étape M de l'article vs ECM | Sim. 1, Sim. 2 et un scénario à variances très contrastées, `m_rule` ∈ {paper, ecm} | Δμ, ARI, log-vraisemblance complétée finale | 2 |
 | **E2** | Reproduction Sim. 2 | n=200, p=500, G=3, Lμ=3, LΣ=2, 50 jeux | **T3**, **T4** comme E1 | 1 |
-| **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps) | 1 (réduite, sans glouton) |
+| **E3** | Sélection (Sim. 3) + glouton (Sim. 4) | n=2000, p=500, 50 jeux (10 si pressé), grille {2,3,4}³ ; Sim. 4 : 25 jeux, glouton jusqu'à 5 | **T5** : fréquences de (G, Lμ, LΣ) choisis ; + glouton sur les mêmes jeux (compare fréquences et temps). Résultat (10 jeux, sans glouton) : (3, 3, 3) choisi 10/10, ARI = 1 ; 2e modèle (3, 4, 3) ou (3, 3, 4) à ≈ 23 d'ICL = une pénalité (le groupe en trop ne gagne rien en vraisemblance) ; 15 min CPU par jeu | fait (réduit) |
 | **E4** | PW vs LBM classique (critique 8) | données de Sim. 1 et 2 ; LBM `tied` avec L ∈ {2..6}, PW au vrai (G, Lμ, LΣ) | **F3** : ARI lignes et ICL des deux modèles ; nb de paramètres ; temps. En grande partie couvert par E6 (c) et E5, qui comparent déjà au LBM | 3 |
 | **E5** | Fashion-MNIST (fait) | protocole complet de l'article : t-shirt vs sandale, 500+500, 25 tirages, G=2, grille 3..8, pixels /255 ; ≈ 65 min avec E6 (d) | **T7** : ARI, MCR, nb paramètres (PW vs LBM) ; **F4** : image 28×28 des groupes de colonnes ; nb de combinaisons occupées. Résultat : ordre de l'article inversé (LBM 0,83 > PW 0,71), ICL au bord de la grille | fait |
 | **E6 (a, b)** | **Loi jointe vs indépendance, tailles connues** (extension) | (G, Lμ, LΣ) fixés aux vraies valeurs ; (a) données simulées avec ρ jointe creuse (Lμ=LΣ=3, 4 combinaisons sur 9 occupées), joint `pair` vs joint `alternate` vs indépendant ; (b) données de Sim. 1 (indépendance vraie) | **T8** : ICL indep. vs joint, ARI, nb paramètres ; **F5** : matrice ρ̂ estimée (heatmap Lμ×LΣ) vs vraie | fait |
@@ -212,7 +212,7 @@ lire `sem_gibbs.py`.
 
 **Mar. 8 – Mer. 9 (fait)** — E6 (c) et son contrôle, E6 (e), E5 complet et E6 (d) ; README à jour.
 
-**Mer. 9 (reste)** — E3 réduit (10 jeux, sans glouton), puis E8 ; slides en parallèle.
+**Mer. 9 (reste)** — E3 réduit (10 jeux, sans glouton) : fait ; puis E8 ; slides en parallèle.
 
 **Jeu. 10** — README (commande → résultat), push git, figures intégrées aux slides.
 
