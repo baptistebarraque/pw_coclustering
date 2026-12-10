@@ -42,7 +42,7 @@ parameter-wise-coclustering/
 │   ├── e5_fashion_mnist.py  e6_joint_vs_independent.py  e8_init_sensitivity.py
 │   └── common.py           # paramètres des simulations de l'article, sauvegarde JSON/CSV
 ├── tests/test_core.py      # tests rapides (formes, M-step exact, cohérence mode tied)
-├── data/  (non versionné)  results/  figures/  notebooks/
+├── data/  (non versionné)  results/  figures/
 ```
 
 API unique (pour que tous les scripts se ressemblent) :
